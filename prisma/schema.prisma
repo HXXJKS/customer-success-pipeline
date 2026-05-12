@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  role         String   @default("member")
+  passwordHash String?
+  createdAt    DateTime @default(now())
+
+  createdIssues         Issue[]               @relation("IssueCreator")
+  ownedIssues           Issue[]               @relation("IssueOwner")
+  notes                 Note[]                @relation("NoteCreator")
+  createdTasks          Task[]                @relation("TaskCreator")
+  ownedTasks            Task[]                @relation("TaskOwner")
+  events                ActivityEvent[]
+  serviceHistoryEntries ServiceHistoryEntry[] @relation("ServiceHistoryCreator")
+}
+
+model Issue {
+  id                 String   @id @default(cuid())
+  title              String
+  summary            String
+  discordUrl         String
+  rawDiscordText     String?
+  discordChannelName String?
+  discordAuthorName  String?
+  customerName       String?
+  reportedAt         DateTime @default(now())
+  status             String   @default("new")
+  priority           String   @default("medium")
+  ownerId            String?
+  productArea        String?
+  nextAction         String?
+  customerWaiting    Boolean  @default(false)
+  aiSuggestionStatus String   @default("not_requested")
+  aiSuggestionRequestCount Int   @default(0)
+  aiSuggestionRequestedAt DateTime?
+  aiSuggestionProcessingAt DateTime?
+  aiSuggestionReadyAt DateTime?
+  aiSuggestionText    String?
+  aiSuggestionError   String?
+  createdById        String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  owner                 User?                 @relation("IssueOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy             User                  @relation("IssueCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  notes                 Note[]
+  tasks                 Task[]
+  issueTags             IssueTag[]
+  activityEvents        ActivityEvent[]
+  serviceHistoryEntries ServiceHistoryEntry[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([ownerId])
+  @@index([customerWaiting])
+  @@index([updatedAt])
+}
+
+model CustomerProfile {
+  id                 String   @id @default(cuid())
+  externalCustomerId String?  @unique
+  displayName        String
+  email              String?
+  discordUserId      String?
+  discordUsername    String?
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  serviceHistoryEntries ServiceHistoryEntry[]
+
+  @@index([displayName])
+  @@index([email])
+  @@index([discordUserId])
+  @@index([discordUsername])
+}
+
+model ServiceHistoryEntry {
+  id                String   @id @default(cuid())
+  customerProfileId String
+  type              String
+  occurredAt        DateTime @default(now())
+  title             String
+  notes             String?
+  linkedIssueId     String?
+  createdById       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  linkedIssue     Issue?          @relation(fields: [linkedIssueId], references: [id], onDelete: SetNull)
+  createdBy       User?           @relation("ServiceHistoryCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([customerProfileId, occurredAt])
+  @@index([type])
+  @@index([linkedIssueId])
+  @@index([createdById])
+}
+
+model Note {
+  id             String   @id @default(cuid())
+  body           String
+  issueId        String?
+  createdById    String
+  promotedTaskId String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  issue        Issue? @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  createdBy    User   @relation("NoteCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  promotedTask Task?  @relation("PromotedNoteTask", fields: [promotedTaskId], references: [id], onDelete: SetNull)
+  sourceTask   Task?  @relation("TaskSourceNote")
+
+  @@index([issueId])
+  @@index([createdById])
+}
+
+model Task {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  issueId      String?
+  sourceNoteId String?  @unique
+  ownerId      String?
+  bucket       String   @default("future")
+  status       String   @default("todo")
+  targetWeek   String?
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  issue        Issue? @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  sourceNote   Note?  @relation("TaskSourceNote", fields: [sourceNoteId], references: [id], onDelete: SetNull)
+  owner        User?  @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy    User   @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  promotedFrom Note?  @relation("PromotedNoteTask")
+
+  @@index([bucket])
+  @@index([status])
+  @@index([ownerId])
+  @@index([issueId])
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  color     String     @default("#2f6f73")
+  issueTags IssueTag[]
+}
+
+model IssueTag {
+  issueId String
+  tagId   String
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  tag   Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([issueId, tagId])
+}
+
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  issueId   String?
+  actorId   String?
+  type      String
+  summary   String
+  createdAt DateTime @default(now())
+
+  issue Issue? @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  actor User?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([issueId])
+  @@index([createdAt])
+}
