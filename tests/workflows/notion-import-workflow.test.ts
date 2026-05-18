@@ -1,6 +1,7 @@
 import { describe, expect } from "vitest";
 
 import {
+  filterAlreadyImportedNotionPreviews,
   notionPreviewToCreateIssueInput,
   parseNotionBugTrackerResponse,
   type NotionQueryCollectionResponse,
@@ -29,6 +30,22 @@ describe("Notion issue import workflow", () => {
       productArea: "device",
       sourceKind: "slack",
       discordChannelName: "Replacement",
+      lastReportedDate: "2026-05-16",
+    });
+  });
+
+  workflowTest("filters by last reported date and excludes discharged tickets", () => {
+    const previews = parseNotionBugTrackerResponse(makeNotionFixture(), {
+      lastReportedDate: "2026-05-16",
+      excludeDischarged: true,
+    });
+
+    expect(previews).toHaveLength(1);
+    expect(previews[0]).toMatchObject({
+      title: "Server queue drops voice response",
+      ticketId: "301",
+      lastReportedDate: "2026-05-16",
+      progress: "手术中 (修复中)",
     });
   });
 
@@ -44,6 +61,7 @@ describe("Notion issue import workflow", () => {
       discordChannelName: input.discordChannelName ?? undefined,
       discordAuthorName: input.discordAuthorName ?? undefined,
       customerName: input.customerName ?? undefined,
+      reportedAt: input.reportedAt?.toISOString(),
       status: input.status,
       priority: input.priority,
       productArea: input.productArea ?? undefined,
@@ -54,7 +72,18 @@ describe("Notion issue import workflow", () => {
     expect(issue.title).toBe("Server queue drops voice response");
     expect(issue.productArea).toBe("support");
     expect(issue.priority).toBe("urgent");
+    expect(issue.reportedAt).toContain("2026-05-16");
     expect(issue.aiSuggestionStatus).toBe("not_requested");
+  });
+
+  workflowTest("hides previews whose source URL already exists as an issue", () => {
+    const previews = parseNotionBugTrackerResponse(makeNotionFixture());
+    const visible = filterAlreadyImportedNotionPreviews(previews, [
+      { discordUrl: `${previews[0].sourceUrl}/` },
+    ]);
+
+    expect(visible).toHaveLength(1);
+    expect(visible[0].title).toBe("Plushie turns black after conversation glitch");
   });
 });
 
@@ -82,6 +111,8 @@ function makeNotionFixture(): NotionQueryCollectionResponse {
                 progress: { name: "Progress", type: "select" },
                 platform: { name: "Platform", type: "multi_select" },
                 ticket: { name: "Ticket ID", type: "auto_increment_id" },
+                lastReported: { name: "Last Reported Date", type: "date" },
+                releaseDate: { name: "Release Date", type: "date" },
               },
             },
           },
@@ -101,6 +132,14 @@ function makeNotionFixture(): NotionQueryCollectionResponse {
                 progress: [["手术中 (修复中)"]],
                 platform: [["App,Server"]],
                 ticket: [["301"]],
+                lastReported: [[
+                  "‣",
+                  [["d", { type: "date", start_date: "2026-05-16" }]],
+                ]],
+                releaseDate: [[
+                  "‣",
+                  [["d", { type: "date", start_date: "2026-05-17" }]],
+                ]],
               },
             },
           },
@@ -118,6 +157,10 @@ function makeNotionFixture(): NotionQueryCollectionResponse {
                 progress: [["出院 (已发布)"]],
                 platform: [["Plushie"]],
                 ticket: [["225"]],
+                lastReported: [[
+                  "‣",
+                  [["d", { type: "date", start_date: "2026-05-16" }]],
+                ]],
               },
             },
           },
@@ -132,6 +175,10 @@ function makeNotionFixture(): NotionQueryCollectionResponse {
                 priority: [["P2"]],
                 progress: [["等待分诊 (triage)"]],
                 platform: [["App"]],
+                lastReported: [[
+                  "‣",
+                  [["d", { type: "date", start_date: "2026-05-16" }]],
+                ]],
               },
             },
           },

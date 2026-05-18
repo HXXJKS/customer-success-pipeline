@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList, History, Inbox, LayoutDashboard, LogOut, NotebookPen, Settings, UserRoundCheck } from "lucide-react";
+import { ClipboardList, FlaskConical, History, Inbox, LayoutDashboard, LogOut, NotebookPen, Settings, UserRoundCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import type { UserRecord } from "@/lib/domain";
 import { logoutAction } from "@/app/actions";
@@ -8,6 +8,7 @@ const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/issues", label: "Issues", icon: Inbox },
   { href: "/history", label: "History", icon: History },
+  { href: "/evals", label: "Evals", icon: FlaskConical },
   { href: "/notes", label: "Notes", icon: NotebookPen },
   { href: "/planning", label: "Planning", icon: ClipboardList },
   { href: "/settings", label: "Settings", icon: Settings },

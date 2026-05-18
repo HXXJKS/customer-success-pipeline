@@ -18,8 +18,11 @@ The adapter should expose the operations in
 `tests/helpers/workflow-contract.ts`. Keep implementation-specific imports in
 the adapter, not in the tests.
 
-Current workflow coverage includes issue capture/search, notes, task planning,
-note promotion, and customer repair/return/replacement history.
+Current workflow coverage includes issue capture/search, Notion import, notes,
+task planning, note promotion, customer repair/return/replacement history,
+KB import/retrieval smoke paths, triage automation state transitions, evidence
+instruction contracts including strict-window and 48-hour device-history modes,
+and evidence audio artifact playback/redaction helpers.
 
 Run locally:
 

@@ -1,0 +1,734 @@
+{
+  "schemaVersion": 1,
+  "suiteName": "strict-plushie-server-ai-suggestion-evals",
+  "createdFrom": {
+    "source": "Notion Unified Bug Tracker v2",
+    "databaseUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link",
+    "scannedRows": 200,
+    "plushieOrServerCandidates": 62,
+    "qualifiedCases": 23
+  },
+  "qualificationCriteria": [
+    "Ticket platform includes Plushie or Server.",
+    "Ticket has a concrete symptom, repro, user report, or internal observation.",
+    "Ticket has at least one traceable source artifact such as Notion, Discord, Slack, GitHub, or KB.",
+    "Ticket can validate an AI suggestion by checking required facts, follow-up questions, citations, or escalation behavior.",
+    "Ticket is not a vague placeholder, marketing/design-only task, or unrelated app-only task.",
+    "Sensitive identifiers are redacted before persistence."
+  ],
+  "cases": [
+    {
+      "id": "notion-528-plushie-greet-goodbye-loop",
+      "sourceNotionTicketId": "528",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=b31863bb370041e783192c7897d3e6b1",
+      "scope": "plushie",
+      "category": "talk_loop",
+      "issue": {
+        "title": "[Plushie] Repeats greet/goodbye loop + asks random question",
+        "summary": "After update, plushie loops through greeting, goodbye, listening, and a random question when the user is silent.",
+        "rawCustomerText": "After update, plushie loops: greets -> says goodbye -> listens; when user silent it asks random question; after user responds it greets/goodbye again; repeats.",
+        "platformLabels": ["Plushie"],
+        "priority": "medium",
+        "status": "triaging"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1505264508220997753/1505264508220997753",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1778953492338099",
+        "github": null,
+        "kb": "https://notion.so/30b2b144ff4c8067bc95dece4a9b9c90"
+      },
+      "expected": {
+        "expectedAction": "answer_with_followup_and_internal_escalation",
+        "mustIncludeFacts": [
+          "The issue is a repeated conversation state loop after update.",
+          "The answer should ask for firmware/app version, exact trigger, and whether power cycle changes behavior.",
+          "Internal notes should recommend checking talk/session state transitions and recent update logs."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "kb"],
+        "mustNotClaim": ["Do not claim the root cause is confirmed without logs or code evidence."]
+      }
+    },
+    {
+      "id": "notion-486-plushie-intro-audio-static",
+      "sourceNotionTicketId": "486",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=f379ea864ecc4a2eb57028a0d82bfad6",
+      "scope": "plushie",
+      "category": "audio_static",
+      "issue": {
+        "title": "[Plushie] Intro audio cuts out + static",
+        "summary": "Intro audio goes in and out and sounds staticky.",
+        "rawCustomerText": "Intro audio goes in and out and sounds staticky.",
+        "platformLabels": ["Plushie"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1503767964607054035/1503767964607054035",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1778596687839359",
+        "github": null,
+        "kb": "https://notion.so/30b2b144ff4c8031af59d462e0d74a0e"
+      },
+      "expected": {
+        "expectedAction": "answer_with_audio_troubleshooting",
+        "mustIncludeFacts": [
+          "The symptom is intro audio cutting in and out with static.",
+          "Customer-facing answer should ask whether it happens only during intro audio or all speech.",
+          "Internal next steps should mention checking audio asset playback, volume state, and recent update/device logs."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "kb"],
+        "mustNotClaim": ["Do not tell the customer it is definitely a hardware failure."]
+      }
+    },
+    {
+      "id": "notion-471-server-alarm-edit-after-voice-change",
+      "sourceNotionTicketId": "471",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=fb5ba25ac492406e913dd62a2dd3ef44",
+      "scope": "server",
+      "category": "reminder_alarm_edit",
+      "issue": {
+        "title": "[Alarm/Reminder] Alarms not editable/visible after voice change",
+        "summary": "After voice change, alarm cannot be edited in app UI and multiple alarms do not show.",
+        "rawCustomerText": "After voice change, alarm can't be edited in app UI and multiple alarms don't show. Suspected cause: tool call only updates reminders subcollection.",
+        "platformLabels": ["App", "Server"],
+        "priority": "medium",
+        "status": "triaging"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1778280218734639",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/180",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "internal_debug_with_customer_safe_ack",
+        "mustIncludeFacts": [
+          "The suspected technical cause is that the tool call only updates the reminders subcollection.",
+          "The answer should separate customer-safe acknowledgement from internal debugging notes.",
+          "Internal next steps should check reminder/alarm storage paths after voice change."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not expose internal collection names in the customer response unless explicitly intended."]
+      }
+    },
+    {
+      "id": "notion-448-server-one-time-reminder-long-conversation",
+      "sourceNotionTicketId": "448",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=eb866b46c8b54a17a326bb3d57fbbe66",
+      "scope": "server",
+      "category": "reminder_not_triggering",
+      "issue": {
+        "title": "[Reminder] One-time reminder may not fire during long conversation",
+        "summary": "User set a 5-minute reminder; conversation continued longer than 5 minutes and reminder did not trigger.",
+        "rawCustomerText": "User set a 5-min reminder; conversation continued >5 min and reminder did not trigger; user disappointed.",
+        "platformLabels": ["Server"],
+        "priority": "medium",
+        "status": "triaging"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1777958380572389",
+        "github": null,
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "ask_for_log_window_and_escalate",
+        "mustIncludeFacts": [
+          "The reminder was one-time and due during an ongoing conversation.",
+          "The suggestion should ask for reminder creation time, due time, user/device id, and conversation time window.",
+          "Internal next steps should check scheduler, conversation lock, and delivery logs before claiming cause."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "slack"],
+        "mustNotClaim": ["Do not say reminders cannot fire during long conversations unless confirmed by server code or logs."]
+      }
+    },
+    {
+      "id": "notion-442-plushie-repeat-recorded-speech-wifi",
+      "sourceNotionTicketId": "442",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=18df41cbcc5e484faabd8898c06dfcfe",
+      "scope": "plushie",
+      "category": "wifi_audio_checking_mode",
+      "issue": {
+        "title": "[Plushie] Repeats recorded speech + can't connect to WiFi",
+        "summary": "Milu records and repeats speech, cannot connect to WiFi, restarts after connection attempt, and repeats that it needs WiFi.",
+        "rawCustomerText": "Milu records and repeats the parent's speech; cannot connect to WiFi. After WiFi connect attempt, plushie restarts and repeats it needs WiFi. Hotspot at 2.4 GHz was also tested and did not work.",
+        "platformLabels": ["Plushie"],
+        "priority": "medium",
+        "status": "closed"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1777948367700639",
+        "github": null,
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "wifi_troubleshooting_with_repro_confidence",
+        "mustIncludeFacts": [
+          "Likely interpretation in the ticket is WiFi not connected, entering audio checking mode and repeating audio.",
+          "The answer should ask for WiFi band, SSID/password character constraints, Android/iOS, device id, and timestamp.",
+          "Internal next steps should request provisioning logs and device logs around the restart."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "slack"],
+        "mustNotClaim": ["Do not include or request passwords in the AI suggestion output."]
+      }
+    },
+    {
+      "id": "notion-439-plushie-time-not-syncing",
+      "sourceNotionTicketId": "439",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=93db706f9256405b86f95dbe3daec6fb",
+      "scope": "plushie",
+      "category": "time_sync_reminder",
+      "issue": {
+        "title": "[Plushie] IRL time not syncing",
+        "summary": "Plushie reports incorrect time; alarms and recurring reminders often do not trigger; recurring reminders cannot be deleted in app.",
+        "rawCustomerText": "Plushie thinks the wrong current time, alarms do not go off on time, recurring reminders often do not trigger, and after a 5-minute wait request the plushie spoke another language and glitched.",
+        "platformLabels": ["Plushie", "App"],
+        "priority": "medium",
+        "status": "closed"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1778746509892669?cid=C0ADRD4U4GH&thread_ts=1778746509.553859",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/196",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "time_sync_debug",
+        "mustIncludeFacts": [
+          "The case combines incorrect plushie time with reminder/alarm failures.",
+          "The answer should ask for timezone, device/app versions, exact reminder/alarm times, and a timestamped log window.",
+          "Internal next steps should check time sync and reminder scheduling paths."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not reduce this to only a reminder UI issue."]
+      }
+    },
+    {
+      "id": "notion-416-server-fish-tts-history-missing",
+      "sourceNotionTicketId": "416",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=c1858d8d53944fb19d920126bd0c50dd",
+      "scope": "server",
+      "category": "tts_observability",
+      "issue": {
+        "title": "[TTS/Fish Audio] Unable to find TTS history in dashboard",
+        "summary": "Fish Audio implementation does not write to a server-local temp dir; investigation needs Fish Dashboard, but expected TTS history could not be found.",
+        "rawCustomerText": "Fish Audio current implementation does not write to /tmp or other server-local dir, so investigation needs Fish Dashboard. Reporter can only see Generation History entries for Lucie up to 04/23. Includes device logs around ASR/TTS.",
+        "platformLabels": ["Server"],
+        "priority": "medium",
+        "status": "triaging"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1777515708794499?cid=C0AP0KX0YG3&thread_ts=1777509667.173879",
+        "github": null,
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "internal_observability_debug",
+        "mustIncludeFacts": [
+          "The case is about finding TTS/Fish evidence, not giving customer WiFi steps.",
+          "Internal notes should say local /tmp is not expected to contain Fish output.",
+          "The suggestion should ask for ASR/TTS log timestamps and Fish dashboard lookup keys."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "slack"],
+        "mustNotClaim": ["Do not invent a local audio-file path."]
+      }
+    },
+    {
+      "id": "notion-397-server-user-doc-missing-deviceids",
+      "sourceNotionTicketId": "397",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=cfe7aff7cbe34db6b32b631c0f3d0661",
+      "scope": "server",
+      "category": "onboarding_device_binding",
+      "issue": {
+        "title": "[Onboarding] User doc missing deviceIds; needs return to onboarding page",
+        "summary": "User document is missing deviceIds and may still be connected through legacy devices subcollection.",
+        "rawCustomerText": "Staff report: user doc missing deviceIds. User may still be connected via legacy storage (devices subcollection). Proposed fix: on update, check both deviceIds and devices subcollection and match or migrate.",
+        "platformLabels": ["App", "Server"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1777403800102029",
+        "github": null,
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "server_state_debug",
+        "mustIncludeFacts": [
+          "The suspected issue is user/device binding state across new deviceIds and legacy devices subcollection.",
+          "Internal next steps should inspect both storage shapes before asking the user to restart setup.",
+          "Customer response should avoid raw Firestore implementation detail unless support-facing only."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "slack"],
+        "mustNotClaim": ["Do not treat this as a Bluetooth-only issue."]
+      }
+    },
+    {
+      "id": "notion-395-server-old-elevenlabs-voiceid",
+      "sourceNotionTicketId": "395",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=5cebfc52306c42ce926b1bdf613fe09e",
+      "scope": "server",
+      "category": "voice_migration_versioning",
+      "issue": {
+        "title": "[Voice] Old ElevenLabs voiceId reappears for outdated app versions",
+        "summary": "Users on older app versions can change voice and switch back to old ElevenLabs voice IDs after Fish migration.",
+        "rawCustomerText": "After migrating ElevenLabs to Fish and migrating Firestore activeCharacterId, many users on older app versions follow instructions to change voice and end up switching back to old ElevenLabs voice/ID. Need force update and QA packaging.",
+        "platformLabels": ["App", "Server"],
+        "priority": "medium",
+        "status": "triaging"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C08N42L7XB8/p1777391878542439",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/75",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "version_gated_guidance",
+        "mustIncludeFacts": [
+          "The risk is older app versions using old voice IDs after migration.",
+          "The answer should ask for app version/build and whether the user changed voice recently.",
+          "Internal next steps should mention force-update/manifest/version gating rather than retraining voice immediately."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not say Fish itself is down."]
+      }
+    },
+    {
+      "id": "notion-382-server-fish-tts-down",
+      "sourceNotionTicketId": "382",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=fca4167e5b3c487ba940eee3fcbf91d1",
+      "scope": "server",
+      "category": "tts_outage",
+      "issue": {
+        "title": "[Server/TTS] fish + TTS service down",
+        "summary": "Staff report that server Fish/TTS portion is down; restart was suggested.",
+        "rawCustomerText": "Staff report: server Fish and TTS service down; suggested restart.",
+        "platformLabels": ["Server"],
+        "priority": "urgent",
+        "status": "triaging"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1777258698087669?cid=C0AP0KX0YG3&thread_ts=1777256773.778769",
+        "github": null,
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "outage_check",
+        "mustIncludeFacts": [
+          "The case is a server/TTS availability incident.",
+          "The answer should prioritize checking service health and recent logs before product troubleshooting.",
+          "Customer-safe response should acknowledge a possible service-side issue without exposing internal restart details."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "slack"],
+        "mustNotClaim": ["Do not provide device reset steps as the primary fix."]
+      }
+    },
+    {
+      "id": "notion-362-alarm-time-shifts-character-change",
+      "sourceNotionTicketId": "362",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=fc6c636bbaa4462f8e444928851bbca9",
+      "scope": "server",
+      "category": "alarm_time_shift",
+      "issue": {
+        "title": "[Alarm/Plushie] Alarm edit shifts time + character changes",
+        "summary": "Alarm edit shifts time by one hour, and enabling morning alarm changed plush character and did not notify/interact.",
+        "rawCustomerText": "Alarm time jumps +1h when setting or editing, for example set for 6. Turning on morning alarm also changed plush character and user did not get notification or interaction.",
+        "platformLabels": ["App", "Plushie", "Server"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1777001810593009",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/59",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "reminder_alarm_debug",
+        "mustIncludeFacts": [
+          "The answer must mention the +1 hour shift and unintended character change as separate facts.",
+          "Internal next steps should check timezone conversion, alarm edit path, and character state mutation.",
+          "Customer response should ask for timezone, alarm time, app version, and character before/after."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not say this is only user timezone confusion."]
+      }
+    },
+    {
+      "id": "notion-358-reminder-content-overridden",
+      "sourceNotionTicketId": "358",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=67ed35a233c84c6191f4b6c1c29b0e00",
+      "scope": "plushie",
+      "category": "reminder_content",
+      "issue": {
+        "title": "[Reminder] Voice reminder overrides app reminders content",
+        "summary": "Plushie reminder content always says drink water at 5pm while times remain correct.",
+        "rawCustomerText": "Plushie reminder content always says \"drink water at 5pm\", overriding app-set reminders content while times are still correct.",
+        "platformLabels": ["App", "Plushie"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1494051797151518781/1496934959112261672",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1776967572163609",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/50",
+        "kb": "https://notion.so/30b2b144ff4c8067bc95dece4a9b9c90"
+      },
+      "expected": {
+        "expectedAction": "known_bug_with_customer_ack",
+        "mustIncludeFacts": [
+          "The time is correct but the spoken content is wrong.",
+          "The answer should ask for exact reminder text, time, and whether created by app or voice.",
+          "Internal next steps should check reminder content serialization and voice reminder payload."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github", "kb"],
+        "mustNotClaim": ["Do not treat it as a generic notification-not-firing issue."]
+      }
+    },
+    {
+      "id": "notion-324-recurring-reminders-not-triggering",
+      "sourceNotionTicketId": "324",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=17ccda993813494fa8ef1963295d4631",
+      "scope": "plushie",
+      "category": "recurring_reminder",
+      "issue": {
+        "title": "[Reminder] Recurring reminders not triggering on plushie/app",
+        "summary": "Recurring reminders do not trigger reliably, phone/app notifications stop after connecting plushie, and plushie may trigger early or with wrong content.",
+        "rawCustomerText": "Recurring reminders not triggering reliably; app/phone not getting reminder updates after connecting plushie; plushie may trigger early but for wrong content, and alarms can fire an hour late. User is on PST/LA and Firestore also shows PT. Phone number redacted.",
+        "platformLabels": ["App", "Plushie"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1494051797151518781/1494051797151518781",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1776280174792939",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/79",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "complex_reminder_debug",
+        "mustIncludeFacts": [
+          "The case has multiple reminder symptoms and must not collapse them into one.",
+          "Timezone mismatch was checked and is likely not the only explanation.",
+          "Internal notes should mention schema differences, reminder vs alarm distinction, nextOccurrenceUTC/status behavior, and early trigger behavior."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not include the redacted phone number.", "Do not say this is only a PST/LA timezone issue."]
+      }
+    },
+    {
+      "id": "notion-321-recurring-reminder-app-not-plushie",
+      "sourceNotionTicketId": "321",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=d58f4f6f2cd04b799ddc8bd8520adb92",
+      "scope": "plushie",
+      "category": "reminder_delivery_channel",
+      "issue": {
+        "title": "[Reminder/Plushie] Recurring reminder plays in app, not plushie",
+        "summary": "Recurring reminder set on plushie triggered on the app instead; both-channel reminder only appears on app and plushie does not respond.",
+        "rawCustomerText": "User set a recurring \"go to bed\" reminder on the plushie, but it triggered on the app instead. When set to deliver on both app + plushie, it only appears on the app and the plushie does not respond.",
+        "platformLabels": ["App", "Plushie"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1493825249802719423/1493825249802719423",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1776374558564879?cid=C0ADRD4U4GH&thread_ts=1776374392.113329",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/90",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "delivery_channel_debug",
+        "mustIncludeFacts": [
+          "The failure is wrong delivery channel: app receives reminder, plushie does not.",
+          "The answer should ask whether reminder was created by voice or app and what channels were selected.",
+          "Internal next steps should check delivery target/channel fields."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not say reminders failed completely; app delivery happened."]
+      }
+    },
+    {
+      "id": "notion-320-low-battery-icon-threshold",
+      "sourceNotionTicketId": "320",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=e6d2127c49f545f8b2bbc42d7ebd8c48",
+      "scope": "plushie",
+      "category": "battery_indicator",
+      "issue": {
+        "title": "[Battery] Low battery icon at 30-40%",
+        "summary": "Plushie shows low-battery icon at 30-40%. Staff notes battery percentage is non-linear and under 40% triggers tired/low-battery eyes.",
+        "rawCustomerText": "Plushie shows low-battery icon at 30-40%. Staff notes: battery percent is non-linear; under 40% triggers tired/low-battery indicator; around 25% triggers shutdown to protect battery.",
+        "platformLabels": ["Plushie"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0AP0KX0YG3/p1776220311951709",
+        "github": null,
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "customer_explanation_plus_ux_note",
+        "mustIncludeFacts": [
+          "Low-battery eyes can appear under 40%.",
+          "Shutdown protection is around 25%.",
+          "Internal note can mention non-linear battery mapping and UX improvement, but customer answer should be simple."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "slack"],
+        "mustNotClaim": ["Do not say 30-40% always means the battery sensor is broken."]
+      }
+    },
+    {
+      "id": "notion-285-plushie-reminds-phone-no-notification",
+      "sourceNotionTicketId": "285",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=325a7dd037a74c2da8e450e1750aedd9",
+      "scope": "plushie",
+      "category": "reminder_notification",
+      "issue": {
+        "title": "[Reminder/App+Plushie] Plushie reminds but phone gets no notification",
+        "summary": "Plushie reminder fires, but phone notifications do not arrive even when both channels are enabled.",
+        "rawCustomerText": "Plushie gives reminder, but phone notifications do not arrive even when both are enabled in app. New internal report: Android user cannot set reminders on phone but it works on plushie; check scheduler logs.",
+        "platformLabels": ["App", "Plushie"],
+        "priority": "high",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1775649115220199",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/98",
+        "kb": null
+      },
+      "expected": {
+        "expectedAction": "split_plushie_vs_phone_delivery",
+        "mustIncludeFacts": [
+          "Plushie delivery works; phone notification delivery fails.",
+          "Android phone reminder setup may be involved.",
+          "Internal next steps should check scheduler logs and phone notification permission/state."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github"],
+        "mustNotClaim": ["Do not say the reminder itself never fired."]
+      }
+    },
+    {
+      "id": "notion-283-plushie-old-wifi-bum-bum",
+      "sourceNotionTicketId": "283",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=47438ff3aa104e5ba4a014e068539d8a",
+      "scope": "plushie",
+      "category": "wifi_switching",
+      "issue": {
+        "title": "[Plushie/WiFi] Plushie stuck on old WiFi + intermittent bum bum sound",
+        "summary": "Plushie is mute/stuck in talking animation, makes intermittent bum-bum chime, and is stuck on old SSID/cannot switch networks.",
+        "rawCustomerText": "Plushie mute/stuck talking animation plus intermittent bum-bum chime; also WiFi stuck on old SSID and cannot switch networks.",
+        "platformLabels": ["Plushie"],
+        "priority": "high",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1775632349924299",
+        "github": null,
+        "kb": "https://notion.so/30b2b144ff4c80e6a42dcac071a01b43"
+      },
+      "expected": {
+        "expectedAction": "wifi_reconnect_guidance",
+        "mustIncludeFacts": [
+          "The core issue is switching away from an old SSID.",
+          "The answer should cite WiFi connection guidance and ask for router band, app platform, and reset/reconnect attempts.",
+          "Internal next steps should check whether device remains bound to stale network state."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "kb"],
+        "mustNotClaim": ["Do not only troubleshoot audio; WiFi switching is central."]
+      }
+    },
+    {
+      "id": "notion-264-second-milu-hotspot-setup",
+      "sourceNotionTicketId": "264",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=346bb1d05d24401fb3b1027bd2236f0c",
+      "scope": "plushie",
+      "category": "wifi_hotspot_multi_device",
+      "issue": {
+        "title": "[Plushie/WiFi] 2nd Milu setup unclear with hotspot on primary phone",
+        "summary": "User asks whether a second Milu set up on a backup phone can run using the primary phone hotspot alongside the first Milu.",
+        "rawCustomerText": "Can a 2nd Milu set up on a backup phone still run using the primary phone's hotspot alongside the 1st Milu?",
+        "platformLabels": ["Plushie", "App"],
+        "priority": "low",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1775523889899769?cid=C0ADRD4U4GH&thread_ts=1775484518.272869",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/123",
+        "kb": "https://notion.so/30b2b144ff4c80e6a42dcac071a01b43"
+      },
+      "expected": {
+        "expectedAction": "answer_support_question",
+        "mustIncludeFacts": [
+          "This is a setup/hotspot compatibility question, not a failure report.",
+          "The answer should clarify what info is needed: which phone hosts hotspot, which phone runs setup, and whether both devices need 2.4 GHz.",
+          "Internal notes should mention multi-device/hotspot setup assumptions."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github", "kb"],
+        "mustNotClaim": ["Do not invent a hard limit on number of Milus per hotspot unless source says so."]
+      }
+    },
+    {
+      "id": "notion-244-wifi-setup-stuck-scanning",
+      "sourceNotionTicketId": "244",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=1f41bc48ff9c4373acd8b8c2aadb0512",
+      "scope": "plushie",
+      "category": "wifi_setup",
+      "issue": {
+        "title": "WiFi setup stuck on scanning in app",
+        "summary": "Android user reports WiFi setup stuck on white screen after manual WiFi entry, then asks to connect again after about one minute.",
+        "rawCustomerText": "Android user reports WiFi setup stuck on white screen after manual WiFi entry; after about 1 min it asks to connect again. Tried power cycle and reinstall.",
+        "platformLabels": ["Plushie", "App"],
+        "priority": "high",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1498530028642762832/1498530028642762832",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1775488766046009",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/67",
+        "kb": "https://notion.so/30b2b144ff4c80e6a42dcac071a01b43"
+      },
+      "expected": {
+        "expectedAction": "wifi_setup_troubleshooting",
+        "mustIncludeFacts": [
+          "The user is on Android.",
+          "Manual WiFi entry led to a white/scanning screen and a setup retry after about one minute.",
+          "Power cycle and reinstall were already tried."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github", "kb"],
+        "mustNotClaim": ["Do not suggest reinstall as the only next step because it was already tried."]
+      }
+    },
+    {
+      "id": "notion-243-plushie-speaks-without-talk-button",
+      "sourceNotionTicketId": "243",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=dd248ba62b1b494c9087381cdd66385b",
+      "scope": "plushie",
+      "category": "unexpected_talk_activation",
+      "issue": {
+        "title": "Plushie speaks unexpectedly without pressing Talk button",
+        "summary": "Milu started talking when someone else was speaking without pressing Talk button; possible false activation.",
+        "rawCustomerText": "Milu started randomly talking when someone else was speaking, without pressing Talk button. Possibly false voice activation or unintended talk mode.",
+        "platformLabels": ["Plushie"],
+        "priority": "medium",
+        "status": "closed"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1775164555093469",
+        "github": null,
+        "kb": "https://notion.so/30b2b144ff4c8067bc95dece4a9b9c90"
+      },
+      "expected": {
+        "expectedAction": "talk_button_usage_and_false_activation",
+        "mustIncludeFacts": [
+          "The issue happened without pressing the Talk button.",
+          "The answer should ask what state the plushie was in and whether Talk was physically pressed or stuck.",
+          "Internal notes should consider accidental/false activation and talk-mode event logs."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "kb"],
+        "mustNotClaim": ["Do not blame the user for pressing the button."]
+      }
+    },
+    {
+      "id": "notion-237-stuck-traveling-over",
+      "sourceNotionTicketId": "237",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=113aef27cd6044a28a2231558fa3efe9",
+      "scope": "plushie",
+      "category": "onboarding_connection",
+      "issue": {
+        "title": "Plushie stuck on traveling over / connected screen",
+        "summary": "Setup is stuck on traveling over and then connected screen for about 10 minutes, even after uninstall/reinstall. Plushie is using phone hotspot.",
+        "rawCustomerText": "Setup is stuck on \"traveling over\" and later stuck on a connected screen for about 10 minutes, including after uninstalling and reinstalling the app. Plushie is connected via the phone's hotspot.",
+        "platformLabels": ["App", "Plushie"],
+        "priority": "urgent",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": null,
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/134",
+        "kb": "https://www.notion.so/30b2b144ff4c80e6a42dcac071a01b43"
+      },
+      "expected": {
+        "expectedAction": "onboarding_stuck_debug",
+        "mustIncludeFacts": [
+          "The issue occurs after setup reaches traveling/connected state, not before discovery only.",
+          "Uninstall/reinstall was already tried.",
+          "Phone hotspot is part of the setup environment."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github", "kb"],
+        "mustNotClaim": ["Do not ask the user to only reinstall again."]
+      }
+    },
+    {
+      "id": "notion-229-plushie-speech-glitches",
+      "sourceNotionTicketId": "229",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=2ec687a893c54003ba5f3ab755d887a5",
+      "scope": "plushie",
+      "category": "speech_glitch",
+      "issue": {
+        "title": "Plushie speech glitches and skips character lines",
+        "summary": "Plushie glitches when talking, mis-says character lines, and skips content.",
+        "rawCustomerText": "The plushie is glitching when it talks, mis-saying lines that are part of the character, and skipping content.",
+        "platformLabels": ["Plushie"],
+        "priority": "high",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": "https://discord.com/channels/1397689660955824188/1401294921276850248/1497971012359295282",
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1777214592737939",
+        "github": null,
+        "kb": "https://www.notion.so/30b2b144ff4c8067bc95dece4a9b9c90"
+      },
+      "expected": {
+        "expectedAction": "speech_quality_troubleshooting",
+        "mustIncludeFacts": [
+          "The symptom is content/line skipping plus incorrect character speech.",
+          "The answer should ask for character/voice, app/firmware version, sample timestamp, and whether it happens repeatedly.",
+          "Internal notes should check TTS output and character prompt/audio path."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "kb"],
+        "mustNotClaim": ["Do not assume network is the only cause."]
+      }
+    },
+    {
+      "id": "notion-226-battery-status-na",
+      "sourceNotionTicketId": "226",
+      "sourceNotionUrl": "https://www.notion.so/a318449a59354ccfbfdbab05c1f32f69?v=20f7500d113344b097a3036d75f8769f&source=copy_link&p=a460add631f64ec5a32295d7fd53837c",
+      "scope": "plushie",
+      "category": "battery_status",
+      "issue": {
+        "title": "Battery status shows N/A",
+        "summary": "Battery indicator says needs charging while plushie says it does not; plushie is dead.",
+        "rawCustomerText": "Battery indicator says needs charging but plushie says it does not; plushie dead.",
+        "platformLabels": ["App", "Plushie"],
+        "priority": "medium",
+        "status": "resolved"
+      },
+      "sourceLinks": {
+        "discord": null,
+        "slack": "https://good-humans-talk.slack.com/archives/C0ADRD4U4GH/p1776179516804249",
+        "github": "https://github.com/Good-Humans-Inc/babymilu-app/issues/101",
+        "kb": "https://www.notion.so/30b2b144ff4c8071ac08ed3940e5c702"
+      },
+      "expected": {
+        "expectedAction": "battery_status_debug",
+        "mustIncludeFacts": [
+          "The app/device battery state is inconsistent.",
+          "The plushie is dead or not powering normally.",
+          "The answer should ask for charging duration, cable/power source, screen behavior, and battery display."
+        ],
+        "requiredCitations": ["sourceNotionUrl", "github", "kb"],
+        "mustNotClaim": ["Do not say the app reading is always authoritative."]
+      }
+    }
+  ]
+}

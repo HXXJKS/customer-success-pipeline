@@ -43,8 +43,12 @@ export default async function NewIssuePage() {
               <input className="input" name="discordAuthorName" placeholder="reporter name" />
             </label>
             <label className="field lg:col-span-2">
-              <span className="field-label">Raw Discord text</span>
-              <textarea className="textarea" name="rawDiscordText" />
+              <span className="field-label">Paste dump</span>
+              <textarea
+                className="textarea min-h-44"
+                name="rawDiscordText"
+                placeholder="Paste customer text, repro notes, server log snippets, firmware clues, screenshots OCR, and anything else from triage."
+              />
             </label>
           </div>
         </section>
@@ -95,7 +99,11 @@ export default async function NewIssuePage() {
             </label>
             <label className="field lg:col-span-2">
               <span className="field-label">Next action</span>
-              <input className="input" name="nextAction" />
+              <textarea
+                className="textarea"
+                name="nextAction"
+                placeholder="Working root cause, missing evidence, or the next support/engineering action."
+              />
             </label>
           </div>
         </section>

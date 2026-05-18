@@ -10,6 +10,40 @@ export const issueAiSuggestionStatuses = [
 ] as const;
 export type IssueAiSuggestionStatus = (typeof issueAiSuggestionStatuses)[number];
 
+export const issueTriageLanes = [
+  "unclassified",
+  "kb_answerable",
+  "needs_clarification",
+  "evidence_lookup",
+  "infra_candidate",
+  "heavy_infra",
+  "app_only",
+  "human_review",
+] as const;
+export type IssueTriageLane = (typeof issueTriageLanes)[number];
+
+export const issueEvidenceStatuses = [
+  "not_requested",
+  "needs_identifiers",
+  "queued",
+  "processing",
+  "ready",
+  "failed",
+  "not_needed",
+] as const;
+export type IssueEvidenceStatus = (typeof issueEvidenceStatuses)[number];
+
+export const issueEvidenceKinds = [
+  "user_device",
+  "firestore",
+  "reminder_alarm",
+  "gcs",
+  "cloud_run",
+  "ssh",
+  "ssh_device_history",
+] as const;
+export type IssueEvidenceKind = (typeof issueEvidenceKinds)[number];
+
 export const issuePriorities = ["low", "medium", "high", "urgent"] as const;
 export type IssuePriority = (typeof issuePriorities)[number];
 
@@ -74,6 +108,27 @@ export type IssueRecord = {
   aiSuggestionReadyAt: Date | null;
   aiSuggestionText: string | null;
   aiSuggestionError: string | null;
+  triageLane: IssueTriageLane;
+  triageConfidence: number | null;
+  triageReason: string | null;
+  triageRequestedAt: Date | null;
+  triageReviewedAt: Date | null;
+  triageReviewedById: string | null;
+  customerUserId: string | null;
+  deviceId: string | null;
+  logWindowStart: Date | null;
+  logWindowEnd: Date | null;
+  timezone: string | null;
+  appVersion: string | null;
+  firmwareVersion: string | null;
+  evidenceStatus: IssueEvidenceStatus;
+  evidenceKind: IssueEvidenceKind | null;
+  evidenceSummary: string | null;
+  evidenceSources: unknown;
+  evidenceRequestedAt: Date | null;
+  evidenceProcessingAt: Date | null;
+  evidenceReadyAt: Date | null;
+  evidenceError: string | null;
   createdById: string;
   createdAt: Date;
   updatedAt: Date;
@@ -161,9 +216,12 @@ export type IssueFilters = {
   status?: IssueStatus | "all";
   priority?: IssuePriority | "all";
   aiSuggestionStatus?: IssueAiSuggestionStatus | "all";
+  triageLane?: IssueTriageLane | "all";
+  evidenceStatus?: IssueEvidenceStatus | "all";
   ownerId?: string | "all" | "unowned";
   productArea?: string | "all";
   customerWaiting?: "all" | "true" | "false";
+  sortBy?: "default" | "status";
 };
 
 export type DashboardStats = {
@@ -189,6 +247,37 @@ export const issuePriorityLabels: Record<IssuePriority, string> = {
   medium: "Medium",
   high: "High",
   urgent: "Urgent",
+};
+
+export const issueTriageLaneLabels: Record<IssueTriageLane, string> = {
+  unclassified: "Unclassified",
+  kb_answerable: "KB Answerable",
+  needs_clarification: "Needs Clarification",
+  evidence_lookup: "Evidence Lookup",
+  infra_candidate: "Infra Candidate",
+  heavy_infra: "Heavy Infra",
+  app_only: "Handled By App",
+  human_review: "Human Review",
+};
+
+export const issueEvidenceStatusLabels: Record<IssueEvidenceStatus, string> = {
+  not_requested: "Not Requested",
+  needs_identifiers: "Needs Identifiers",
+  queued: "Queued",
+  processing: "Processing",
+  ready: "Ready",
+  failed: "Failed",
+  not_needed: "Not Needed",
+};
+
+export const issueEvidenceKindLabels: Record<IssueEvidenceKind, string> = {
+  user_device: "User/Device Lookup",
+  firestore: "Firestore User Doc",
+  reminder_alarm: "Reminder/Alarm Triage",
+  gcs: "Device Error Logs",
+  cloud_run: "Cloud Run Logs",
+  ssh: "Server Log Triage",
+  ssh_device_history: "Given Device Status",
 };
 
 export const taskBucketLabels: Record<TaskBucket, string> = {

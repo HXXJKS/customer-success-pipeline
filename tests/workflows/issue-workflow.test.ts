@@ -60,6 +60,7 @@ describe("issue workflow", () => {
       priority: "urgent",
       ownerId: "user-ada",
       productArea: "firmware",
+      discordText: "Customer repro plus server log window: 2026-05-17 10:00-10:05 PT.",
       nextAction: "Pull device logs and reply in Discord.",
       customerWaiting: true,
     });
@@ -73,8 +74,32 @@ describe("issue workflow", () => {
       priority: "urgent",
       ownerId: "user-ada",
       productArea: "firmware",
+      discordText: "Customer repro plus server log window: 2026-05-17 10:00-10:05 PT.",
       nextAction: "Pull device logs and reply in Discord.",
       customerWaiting: true,
     });
+  });
+
+  workflowTest("requires confirmation before permanently deleting an issue", async () => {
+    const workflowAdapter = adapter();
+    if (!workflowAdapter.getIssue) {
+      throw new Error("Workflow adapter must expose getIssue for delete workflow coverage.");
+    }
+
+    const created = await workflowAdapter.createIssue(
+      makeIssueInput({
+        title: "Smoke test issue",
+        summary: "Temporary issue that should be removable.",
+      }),
+    );
+
+    await expect(workflowAdapter.deleteIssue(created.id, "nope")).rejects.toThrow(/delete|confirm/i);
+    expect(await workflowAdapter.getIssue(created.id)).toMatchObject({ id: created.id });
+
+    await workflowAdapter.deleteIssue(created.id, "DELETE");
+
+    expect(await workflowAdapter.getIssue(created.id)).toBeNull();
+    const issues = await workflowAdapter.listIssues({ status: "all" });
+    expect(issues.some((issue) => issue.id === created.id)).toBe(false);
   });
 });

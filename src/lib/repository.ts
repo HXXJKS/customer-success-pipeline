@@ -66,6 +66,7 @@ export interface TrackerRepository {
   listTags(): Promise<TagRecord[]>;
   createIssue(data: CreateIssueData): Promise<IssueRecord>;
   updateIssue(id: string, data: UpdateIssueInput): Promise<IssueRecord>;
+  deleteIssue(id: string): Promise<void>;
   getIssue(id: string): Promise<IssueRecord | null>;
   listIssues(filters?: IssueFilters): Promise<IssueRecord[]>;
   getNextIssueByAiSuggestionStatus(status: IssueAiSuggestionStatus): Promise<IssueRecord | null>;

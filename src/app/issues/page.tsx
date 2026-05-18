@@ -25,6 +25,7 @@ export default async function IssuesPage({
   const repo = getRepository();
   const [issues, users] = await Promise.all([repo.listIssues(filters), repo.listUsers()]);
   const productAreas = [...new Set([...productAreaOptions, ...issues.map((issue) => issue.productArea).filter(Boolean)])];
+  const currentPath = issuesPath(params);
 
   return (
     <>
@@ -46,7 +47,7 @@ export default async function IssuesPage({
       </header>
 
       <section className="panel panel-pad mb-5">
-        <form className="grid gap-3 lg:grid-cols-[1.2fr_repeat(5,minmax(128px,1fr))_auto]" action="/issues">
+        <form className="grid gap-3 lg:grid-cols-[1.2fr_repeat(6,minmax(128px,1fr))_auto]" action="/issues">
           <label className="field">
             <span className="field-label">Search</span>
             <div className="relative">
@@ -107,6 +108,13 @@ export default async function IssuesPage({
               <option value="false">Not waiting</option>
             </select>
           </label>
+          <label className="field">
+            <span className="field-label">Sort</span>
+            <select name="sortBy" defaultValue={filters.sortBy ?? "default"} className="select">
+              <option value="default">Default</option>
+              <option value="status">State</option>
+            </select>
+          </label>
           <div className="flex items-end">
             <button className="btn btn-secondary w-full" type="submit">
               Apply
@@ -123,6 +131,7 @@ export default async function IssuesPage({
                 <th>Issue</th>
                 <th>Source</th>
                 <th>Status</th>
+                <th>Triage</th>
                 <th>Priority</th>
                 <th>Owner</th>
                 <th>Waiting</th>
@@ -132,7 +141,7 @@ export default async function IssuesPage({
             <tbody>
               {issues.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-sm muted">
+                  <td colSpan={8} className="text-sm muted">
                     No issues match the current filters.
                   </td>
                 </tr>
@@ -158,6 +167,7 @@ export default async function IssuesPage({
                     <td>
                       <form action={updateIssueAction} className="grid min-w-[150px] gap-2">
                         <input type="hidden" name="issueId" value={issue.id} />
+                        <input type="hidden" name="returnTo" value={currentPath} />
                         <StatusSelect defaultValue={issue.status} />
                         <button className="btn btn-secondary" type="submit">
                           <Check size={15} aria-hidden="true" />
@@ -165,9 +175,16 @@ export default async function IssuesPage({
                         </button>
                       </form>
                     </td>
+                    <td className="min-w-[180px]">
+                      <div className="flex flex-wrap gap-2">
+                        <StatusPill value={issue.triageLane} />
+                        <StatusPill value={issue.evidenceStatus} />
+                      </div>
+                    </td>
                     <td>
                       <form action={updateIssueAction} className="grid min-w-[150px] gap-2">
                         <input type="hidden" name="issueId" value={issue.id} />
+                        <input type="hidden" name="returnTo" value={currentPath} />
                         <PrioritySelect defaultValue={issue.priority} />
                         <button className="btn btn-secondary" type="submit">
                           <Check size={15} aria-hidden="true" />
@@ -178,6 +195,7 @@ export default async function IssuesPage({
                     <td>
                       <form action={updateIssueAction} className="grid min-w-[170px] gap-2">
                         <input type="hidden" name="issueId" value={issue.id} />
+                        <input type="hidden" name="returnTo" value={currentPath} />
                         <OwnerSelect users={users} defaultValue={issue.ownerId} />
                         <button className="btn btn-secondary" type="submit">
                           <Check size={15} aria-hidden="true" />
@@ -188,6 +206,7 @@ export default async function IssuesPage({
                     <td>
                       <form action={updateIssueAction} className="grid min-w-[130px] gap-2">
                         <input type="hidden" name="issueId" value={issue.id} />
+                        <input type="hidden" name="returnTo" value={currentPath} />
                         <input type="hidden" name="customerWaitingPresent" value="true" />
                         <label className="flex items-center gap-2 text-sm">
                           <input name="customerWaiting" type="checkbox" defaultChecked={issue.customerWaiting} />
@@ -224,5 +243,15 @@ function toIssueFilters(params: Record<string, string | undefined>): IssueFilter
     ownerId: params.ownerId || undefined,
     productArea: params.productArea || undefined,
     customerWaiting: params.customerWaiting as IssueFilters["customerWaiting"],
+    sortBy: params.sortBy === "status" ? "status" : "default",
   };
+}
+
+function issuesPath(params: Record<string, string | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+  }
+  const queryString = query.toString();
+  return queryString ? `/issues?${queryString}` : "/issues";
 }

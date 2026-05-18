@@ -1,13 +1,19 @@
 import {
   customerHistoryTypes,
+  issueEvidenceKinds,
+  issueEvidenceStatuses,
   issuePriorities,
   issueStatuses,
+  issueTriageLanes,
   taskBuckets,
   taskStatuses,
   userRoles,
   type CustomerHistoryType,
+  type IssueEvidenceKind,
+  type IssueEvidenceStatus,
   type IssuePriority,
   type IssueStatus,
+  type IssueTriageLane,
   type TaskBucket,
   type TaskStatus,
   type UserRole,
@@ -60,6 +66,7 @@ export type NormalizedCreateIssueInput = {
 export type UpdateIssueInput = Partial<{
   title: string;
   summary: string;
+  rawDiscordText: string | null;
   status: IssueStatus;
   priority: IssuePriority;
   ownerId: string | null;
@@ -69,6 +76,27 @@ export type UpdateIssueInput = Partial<{
   discordChannelName: string | null;
   discordAuthorName: string | null;
   customerName: string | null;
+  triageLane: IssueTriageLane;
+  triageConfidence: number | null;
+  triageReason: string | null;
+  triageRequestedAt: Date | null;
+  triageReviewedAt: Date | null;
+  triageReviewedById: string | null;
+  customerUserId: string | null;
+  deviceId: string | null;
+  logWindowStart: Date | null;
+  logWindowEnd: Date | null;
+  timezone: string | null;
+  appVersion: string | null;
+  firmwareVersion: string | null;
+  evidenceStatus: IssueEvidenceStatus;
+  evidenceKind: IssueEvidenceKind | null;
+  evidenceSummary: string | null;
+  evidenceSources: unknown;
+  evidenceRequestedAt: Date | null;
+  evidenceProcessingAt: Date | null;
+  evidenceReadyAt: Date | null;
+  evidenceError: string | null;
 }>;
 
 export type CreateNoteInput = {
@@ -163,6 +191,10 @@ export function formBoolean(formData: FormData, key: string): boolean {
   return formData.getAll(key).some((value) => value === "on" || value === "true");
 }
 
+export function formOptionalDate(formData: FormData, key: string): Date | null {
+  return optionalDate(formData.get(key), key);
+}
+
 export function assertMember<T extends string>(value: string, allowed: readonly T[], field: string): T {
   if (!allowed.includes(value as T)) {
     throw new ValidationError(`Invalid ${field}.`, field);
@@ -217,6 +249,7 @@ export function normalizeUpdateIssue(input: UpdateIssueInput): UpdateIssueInput 
 
   if (input.title !== undefined) patch.title = requiredText(input.title, "title");
   if (input.summary !== undefined) patch.summary = requiredText(input.summary, "summary");
+  if (input.rawDiscordText !== undefined) patch.rawDiscordText = optionalText(input.rawDiscordText);
   if (input.status !== undefined) patch.status = assertMember(input.status, issueStatuses, "status");
   if (input.priority !== undefined) patch.priority = assertMember(input.priority, issuePriorities, "priority");
   if (input.ownerId !== undefined) patch.ownerId = optionalText(input.ownerId);
@@ -225,6 +258,36 @@ export function normalizeUpdateIssue(input: UpdateIssueInput): UpdateIssueInput 
   if (input.discordChannelName !== undefined) patch.discordChannelName = optionalText(input.discordChannelName);
   if (input.discordAuthorName !== undefined) patch.discordAuthorName = optionalText(input.discordAuthorName);
   if (input.customerName !== undefined) patch.customerName = optionalText(input.customerName);
+  if (input.triageLane !== undefined) patch.triageLane = assertMember(input.triageLane, issueTriageLanes, "triageLane");
+  if (input.triageConfidence !== undefined) patch.triageConfidence = optionalNumber(input.triageConfidence, "triageConfidence");
+  if (input.triageReason !== undefined) patch.triageReason = optionalText(input.triageReason);
+  if (input.triageRequestedAt !== undefined) patch.triageRequestedAt = optionalDate(input.triageRequestedAt, "triageRequestedAt");
+  if (input.triageReviewedAt !== undefined) patch.triageReviewedAt = optionalDate(input.triageReviewedAt, "triageReviewedAt");
+  if (input.triageReviewedById !== undefined) patch.triageReviewedById = optionalText(input.triageReviewedById);
+  if (input.customerUserId !== undefined) patch.customerUserId = optionalText(input.customerUserId);
+  if (input.deviceId !== undefined) patch.deviceId = optionalText(input.deviceId);
+  if (input.logWindowStart !== undefined) patch.logWindowStart = optionalDate(input.logWindowStart, "logWindowStart");
+  if (input.logWindowEnd !== undefined) patch.logWindowEnd = optionalDate(input.logWindowEnd, "logWindowEnd");
+  if (input.timezone !== undefined) patch.timezone = optionalText(input.timezone);
+  if (input.appVersion !== undefined) patch.appVersion = optionalText(input.appVersion);
+  if (input.firmwareVersion !== undefined) patch.firmwareVersion = optionalText(input.firmwareVersion);
+  if (input.evidenceStatus !== undefined) {
+    patch.evidenceStatus = assertMember(input.evidenceStatus, issueEvidenceStatuses, "evidenceStatus");
+  }
+  if (input.evidenceKind !== undefined) {
+    patch.evidenceKind =
+      input.evidenceKind === null ? null : assertMember(input.evidenceKind, issueEvidenceKinds, "evidenceKind");
+  }
+  if (input.evidenceSummary !== undefined) patch.evidenceSummary = optionalText(input.evidenceSummary);
+  if (input.evidenceSources !== undefined) patch.evidenceSources = input.evidenceSources;
+  if (input.evidenceRequestedAt !== undefined) {
+    patch.evidenceRequestedAt = optionalDate(input.evidenceRequestedAt, "evidenceRequestedAt");
+  }
+  if (input.evidenceProcessingAt !== undefined) {
+    patch.evidenceProcessingAt = optionalDate(input.evidenceProcessingAt, "evidenceProcessingAt");
+  }
+  if (input.evidenceReadyAt !== undefined) patch.evidenceReadyAt = optionalDate(input.evidenceReadyAt, "evidenceReadyAt");
+  if (input.evidenceError !== undefined) patch.evidenceError = optionalText(input.evidenceError);
   if (input.customerWaiting !== undefined) patch.customerWaiting = Boolean(input.customerWaiting);
 
   return patch;
@@ -316,6 +379,24 @@ export function assertHttpUrl(value: string, field: string): void {
   } catch {
     throw new ValidationError("Enter a valid URL.", field);
   }
+}
+
+function optionalNumber(value: unknown, field: string): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new ValidationError(`Invalid ${field}.`, field);
+  }
+  return parsed;
+}
+
+function optionalDate(value: unknown, field: string): Date | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  if (!(value instanceof Date) && typeof value !== "string") {
+    throw new ValidationError(`Invalid ${field}.`, field);
+  }
+  return parseDate(value, field);
 }
 
 function parseDate(value: Date | string, field: string): Date {

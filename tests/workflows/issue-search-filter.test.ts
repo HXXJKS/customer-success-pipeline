@@ -4,7 +4,7 @@ import { adapter, workflowTest } from "../helpers/workflow-test-harness";
 import { makeIssueInput } from "../helpers/test-data";
 
 describe("issue search and filtering", () => {
-  workflowTest("searches issues by title, summary, customer, and Discord author", async () => {
+  workflowTest("searches issues by title, summary, raw dump, next action, customer, and Discord author", async () => {
     const titleMatch = await adapter().createIssue(
       makeIssueInput({
         title: "Microphone clipping in Discord call",
@@ -37,11 +37,27 @@ describe("issue search and filtering", () => {
         discordAuthorName: "casey-discord-reporter",
       }),
     );
+    const rawDumpMatch = await adapter().createIssue(
+      makeIssueInput({
+        title: "Reminder issue",
+        summary: "Needs triage.",
+        discordText: "Server log window mentions scheduler-token-779.",
+      }),
+    );
+    const nextActionMatch = await adapter().createIssue(
+      makeIssueInput({
+        title: "Alarm issue",
+        summary: "Needs triage.",
+        nextAction: "Check timezone-offset-path before replying.",
+      }),
+    );
 
     await expectSearch("microphone", titleMatch.id);
     await expectSearch("purple charging", summaryMatch.id);
     await expectSearch("Battery Lab", customerMatch.id);
     await expectSearch("casey-discord", authorMatch.id);
+    await expectSearch("scheduler-token-779", rawDumpMatch.id);
+    await expectSearch("timezone-offset-path", nextActionMatch.id);
   });
 
   workflowTest("combines status, owner, priority, and customer-waiting filters", async () => {
@@ -124,6 +140,53 @@ describe("issue search and filtering", () => {
     expect(ids.indexOf(highNotWaiting.id)).toBeLessThan(
       ids.indexOf(lowWaiting.id),
     );
+  });
+
+  workflowTest("moves updated issues between status filters", async () => {
+    const issue = await adapter().createIssue(
+      makeIssueInput({
+        title: "Status transition should refresh filters",
+        status: "new",
+      }),
+    );
+
+    await adapter().updateIssue(issue.id, { status: "waiting" });
+
+    const newIssues = await adapter().listIssues({ status: "new" });
+    const waitingIssues = await adapter().listIssues({ status: "waiting" });
+
+    expect(newIssues.map((item) => item.id)).not.toContain(issue.id);
+    expect(waitingIssues.map((item) => item.id)).toContain(issue.id);
+  });
+
+  workflowTest("can sort the inbox by issue state", async () => {
+    const resolved = await adapter().createIssue(
+      makeIssueInput({
+        title: "Resolved state",
+        status: "resolved",
+        priority: "urgent",
+      }),
+    );
+    const newIssue = await adapter().createIssue(
+      makeIssueInput({
+        title: "New state",
+        status: "new",
+        priority: "low",
+      }),
+    );
+    const waiting = await adapter().createIssue(
+      makeIssueInput({
+        title: "Waiting state",
+        status: "waiting",
+        priority: "high",
+      }),
+    );
+
+    const results = await adapter().listIssues({ status: "all", sortBy: "status" });
+    const ids = results.map((issue) => issue.id);
+
+    expect(ids.indexOf(newIssue.id)).toBeLessThan(ids.indexOf(waiting.id));
+    expect(ids.indexOf(waiting.id)).toBeLessThan(ids.indexOf(resolved.id));
   });
 });
 

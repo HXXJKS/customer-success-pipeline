@@ -1,0 +1,25 @@
+ALTER TABLE "Issue" ADD COLUMN "triageLane" TEXT NOT NULL DEFAULT 'unclassified';
+ALTER TABLE "Issue" ADD COLUMN "triageConfidence" DOUBLE PRECISION;
+ALTER TABLE "Issue" ADD COLUMN "triageReason" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "triageRequestedAt" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "triageReviewedAt" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "triageReviewedById" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "customerUserId" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "deviceId" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "logWindowStart" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "logWindowEnd" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "timezone" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "appVersion" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "firmwareVersion" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "evidenceStatus" TEXT NOT NULL DEFAULT 'not_requested';
+ALTER TABLE "Issue" ADD COLUMN "evidenceKind" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "evidenceSummary" TEXT;
+ALTER TABLE "Issue" ADD COLUMN "evidenceSources" JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE "Issue" ADD COLUMN "evidenceRequestedAt" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "evidenceProcessingAt" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "evidenceReadyAt" TIMESTAMP(3);
+ALTER TABLE "Issue" ADD COLUMN "evidenceError" TEXT;
+
+CREATE INDEX "Issue_triageLane_idx" ON "Issue"("triageLane");
+CREATE INDEX "Issue_evidenceStatus_idx" ON "Issue"("evidenceStatus");
+CREATE INDEX "Issue_evidenceKind_idx" ON "Issue"("evidenceKind");

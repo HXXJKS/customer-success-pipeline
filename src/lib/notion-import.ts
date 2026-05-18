@@ -57,7 +57,14 @@ export type NotionIssuePreview = {
   platformLabels: string[];
   progress: string | null;
   ticketId: string | null;
+  lastReportedDate: string | null;
+  releaseDate: string | null;
   rawText: string;
+};
+
+export type NotionBugTrackerPreviewFilters = {
+  lastReportedDate?: string | null;
+  excludeDischarged?: boolean;
 };
 
 export type NotionImportResult = {
@@ -65,7 +72,13 @@ export type NotionImportResult = {
   error: string | null;
 };
 
-export async function fetchNotionBugTrackerPreviews(): Promise<NotionImportResult> {
+export type ExistingIssueSource = {
+  discordUrl?: string | null;
+};
+
+export async function fetchNotionBugTrackerPreviews(
+  filters: NotionBugTrackerPreviewFilters = {},
+): Promise<NotionImportResult> {
   try {
     const response = await fetch(NOTION_QUERY_COLLECTION_URL, {
       method: "POST",
@@ -80,7 +93,7 @@ export async function fetchNotionBugTrackerPreviews(): Promise<NotionImportResul
           reducers: {
             collection_group_results: {
               type: "results",
-              limit: 100,
+              limit: 300,
               loadContentCover: true,
             },
           },
@@ -112,7 +125,7 @@ export async function fetchNotionBugTrackerPreviews(): Promise<NotionImportResul
     }
 
     return {
-      previews: parseNotionBugTrackerResponse(payload),
+      previews: parseNotionBugTrackerResponse(payload, filters),
       error: null,
     };
   } catch (error) {
@@ -124,7 +137,10 @@ export async function fetchNotionBugTrackerPreviews(): Promise<NotionImportResul
   }
 }
 
-export function parseNotionBugTrackerResponse(payload: NotionQueryCollectionResponse): NotionIssuePreview[] {
+export function parseNotionBugTrackerResponse(
+  payload: NotionQueryCollectionResponse,
+  filters: NotionBugTrackerPreviewFilters = {},
+): NotionIssuePreview[] {
   const schema = firstWrappedValue(payload.recordMap?.collection)?.schema ?? {};
   const propertyIds = propertyIdsByName(schema);
   const blockIds = payload.result?.reducerResults?.collection_group_results?.blockIds ?? [];
@@ -134,7 +150,8 @@ export function parseNotionBugTrackerResponse(payload: NotionQueryCollectionResp
     .map((blockId) => firstWrappedValue(blocks[blockId]))
     .filter((block): block is NotionBlockValue => Boolean(block?.id && block.properties))
     .map((block) => previewFromBlock(block, propertyIds))
-    .filter((preview): preview is NotionIssuePreview => Boolean(preview));
+    .filter((preview): preview is NotionIssuePreview => Boolean(preview))
+    .filter((preview) => previewMatchesFilters(preview, filters));
 }
 
 export function notionPreviewToCreateIssueInput(preview: NotionIssuePreview): CreateIssueInput {
@@ -149,9 +166,25 @@ export function notionPreviewToCreateIssueInput(preview: NotionIssuePreview): Cr
     status: preview.status,
     priority: preview.priority,
     productArea: preview.productArea,
+    reportedAt: preview.lastReportedDate ? new Date(`${preview.lastReportedDate}T12:00:00.000Z`) : undefined,
     nextAction: preview.status === "waiting" ? "Follow up with reporter for missing details." : null,
     customerWaiting: preview.status === "waiting",
   };
+}
+
+export function filterAlreadyImportedNotionPreviews(
+  previews: NotionIssuePreview[],
+  existingIssues: ExistingIssueSource[],
+): NotionIssuePreview[] {
+  const importedSourceUrls = new Set(
+    existingIssues
+      .map((issue) => normalizedSourceUrl(issue.discordUrl))
+      .filter((url): url is string => Boolean(url)),
+  );
+
+  if (!importedSourceUrls.size) return previews;
+
+  return previews.filter((preview) => !importedSourceUrls.has(normalizedSourceUrl(preview.sourceUrl)));
 }
 
 export function parseNotionPreviewForm(formData: FormData): NotionIssuePreview {
@@ -176,6 +209,8 @@ export function parseNotionPreviewForm(formData: FormData): NotionIssuePreview {
     platformLabels,
     progress: optionalText(formData, "progress"),
     ticketId: optionalText(formData, "ticketId"),
+    lastReportedDate: optionalText(formData, "lastReportedDate"),
+    releaseDate: optionalText(formData, "releaseDate"),
     rawText: requiredText(formData, "rawText"),
   };
 }
@@ -201,6 +236,8 @@ function previewFromBlock(
   const ticketId = propertyText(props, propertyIds["Ticket ID"]);
   const channel = propertyText(props, propertyIds["Discord Channel"]);
   const reporter = propertyText(props, propertyIds["Reported By"]);
+  const lastReportedDate = propertyDate(props, propertyIds["Last Reported Date"]);
+  const releaseDate = propertyDate(props, propertyIds["Release Date"]);
 
   return {
     notionPageId: block.id,
@@ -217,6 +254,8 @@ function previewFromBlock(
     platformLabels: platforms,
     progress: progress || null,
     ticketId: ticketId || null,
+    lastReportedDate: lastReportedDate || null,
+    releaseDate: releaseDate || null,
     rawText: buildRawText({
       title,
       summary,
@@ -224,6 +263,8 @@ function previewFromBlock(
       priority,
       progress,
       ticketId,
+      lastReportedDate,
+      releaseDate,
       channel,
       reporter,
       sourceUrl,
@@ -249,6 +290,59 @@ function propertyText(properties: Record<string, NotionPropertyValue>, propertyI
     .filter(Boolean)
     .join("")
     .trim();
+}
+
+function propertyDate(properties: Record<string, NotionPropertyValue>, propertyId?: string): string {
+  if (!propertyId) return "";
+  const value = properties[propertyId];
+  if (!Array.isArray(value)) return "";
+
+  for (const part of value) {
+    const annotations = part[1];
+    if (!Array.isArray(annotations)) continue;
+    for (const annotation of annotations) {
+      if (!Array.isArray(annotation)) continue;
+      const [kind, payload] = annotation;
+      if (kind === "d" && payload && typeof payload === "object" && "start_date" in payload) {
+        const date = payload.start_date;
+        return typeof date === "string" ? date : "";
+      }
+    }
+  }
+
+  return "";
+}
+
+export function isDischargedProgress(progress?: string | null): boolean {
+  const normalized = progress ?? "";
+  return normalized.includes("出院") || normalized.includes("已解决") || normalized.toLowerCase().includes("released");
+}
+
+function previewMatchesFilters(
+  preview: NotionIssuePreview,
+  filters: NotionBugTrackerPreviewFilters,
+): boolean {
+  if (filters.lastReportedDate && preview.lastReportedDate !== filters.lastReportedDate) return false;
+  if (filters.excludeDischarged && isDischargedProgress(preview.progress)) return false;
+  return true;
+}
+
+function normalizedSourceUrl(value?: string | null): string {
+  const trimmed = value?.trim();
+  if (!trimmed) return "";
+
+  try {
+    const url = new URL(trimmed);
+    url.hash = "";
+    url.protocol = url.protocol.toLowerCase();
+    url.hostname = url.hostname.toLowerCase();
+    if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+      url.pathname = url.pathname.slice(0, -1);
+    }
+    return url.toString();
+  } catch {
+    return trimmed.replace(/\/+$/, "");
+  }
 }
 
 function splitMultiSelect(value: string): string[] {
@@ -295,6 +389,8 @@ function buildRawText(input: {
   priority: IssuePriority;
   progress: string;
   ticketId: string;
+  lastReportedDate: string;
+  releaseDate: string;
   channel: string;
   reporter: string;
   sourceUrl: string;
@@ -305,6 +401,8 @@ function buildRawText(input: {
     `Platforms: ${input.platforms.join(", ") || "Unspecified"}`,
     `Priority: ${input.priority}`,
     input.progress ? `Progress: ${input.progress}` : null,
+    input.lastReportedDate ? `Last Reported Date: ${input.lastReportedDate}` : null,
+    input.releaseDate ? `Release Date: ${input.releaseDate}` : null,
     input.channel ? `Channel: ${input.channel}` : null,
     input.reporter ? `Reporter: ${input.reporter}` : null,
     `Source: ${input.sourceUrl}`,

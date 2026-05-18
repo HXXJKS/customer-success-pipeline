@@ -52,18 +52,33 @@ export const firstKbSource = {
       isNew: true,
       keywords: [
         "reminder",
+        "reminders",
         "alarm",
+        "alarms",
         "notification",
+        "notifications",
         "schedule",
+        "scheduler",
         "trigger",
+        "recurring",
+        "one-time",
         "time",
+        "timezone",
+        "time zone",
         "5 minutes",
+        "app",
         "phone",
+        "plushie",
+        "voice",
+        "content",
+        "delivery channel",
       ],
       guidance: [
-        "Ask the customer to create a new reminder or alarm for 5 minutes from now.",
-        "Ask them to record from 2-3 minutes before the trigger time until after it should fire.",
-        "Before escalation, confirm BabyMilu is on, connected to WiFi, and not muted or set too low.",
+        "First separate the symptom: app or phone notification missing, plushie reminder missing, wrong reminder content, wrong delivery channel, time shifted by about one hour, recurring reminder failure, or an alarm edit/save issue.",
+        "Ask for a fresh reproduction with exact local timezone, reminder or alarm creation time, due time, repeat setting, whether it was created by app or voice, selected delivery channel, app version, firmware version, and device id when available.",
+        "For a simple trigger check, ask the customer to create a new reminder or alarm for 5 minutes from now and record from 2-3 minutes before the trigger time until after it should fire.",
+        "If the report involves long conversations, wrong content, character/voice changes, or recurring reminders, do not collapse it to a generic notification issue; collect timestamped server log windows and preserve each symptom separately.",
+        "Before escalation, confirm BabyMilu is on, connected to WiFi, and not muted or set too low, then hand engineering the exact reproduction steps plus the timestamped log window.",
       ],
     },
     {
@@ -187,7 +202,7 @@ export function buildKbFoundationForIssue(issue: IssueForKb): KbFoundation {
       guidance: article.guidance,
     })),
     extractionInstruction:
-      "Use these KB articles as the first knowledge foundation. Extract only the guidance relevant to the issue symptoms, preserve uncertainty, and do not invent facts not present in the issue or KB.",
+      "Use these KB articles as the first knowledge foundation. Extract only the guidance relevant to the issue symptoms, preserve uncertainty, cite the article title, and do not invent facts not present in the issue or KB. Treat older historical/eval facts as background until current KB, current code, or fresh logs confirm they still apply.",
   };
 }
 

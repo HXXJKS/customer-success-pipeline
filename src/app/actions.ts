@@ -3,12 +3,28 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireUser, signIn, signOut } from "@/lib/auth";
-import type { CustomerHistoryType, IssuePriority, IssueStatus, TaskBucket, TaskStatus } from "@/lib/domain";
+import type {
+  CustomerHistoryType,
+  IssueEvidenceKind,
+  IssuePriority,
+  IssueStatus,
+  IssueTriageLane,
+  TaskBucket,
+  TaskStatus,
+} from "@/lib/domain";
+import { importStrictAiEvalCases, updateAiEvalCaseReview } from "@/lib/ai-evals";
 import { getRepository } from "@/lib/prisma-repository";
+import { importFirstKbSourceToDatabase } from "@/lib/kb-admin";
 import { notionPreviewToCreateIssueInput, parseNotionPreviewForm } from "@/lib/notion-import";
 import { hashPassword } from "@/lib/password";
 import {
+  applyIssueTriageWorkflow,
+  requestIssueEvidenceWorkflow,
+  setIssueTriageLaneWorkflow,
+} from "@/lib/triage";
+import {
   createCustomerHistoryEntryWorkflow,
+  deleteIssueWorkflow,
   createIssueWorkflow,
   createNoteWorkflow,
   createTaskWorkflow,
@@ -20,6 +36,7 @@ import {
 } from "@/lib/services";
 import {
   formBoolean,
+  formOptionalDate,
   formOptionalText,
   formText,
   normalizeRole,
@@ -89,10 +106,12 @@ export async function importNotionIssueAction(formData: FormData) {
 export async function updateIssueAction(formData: FormData) {
   const user = await requireUser();
   const issueId = requiredText(formData.get("issueId"), "issueId");
+  const returnTo = safeReturnTo(formOptionalText(formData, "returnTo"));
   const patch: UpdateIssueInput = {};
 
   if (formData.has("title")) patch.title = formText(formData, "title");
   if (formData.has("summary")) patch.summary = formText(formData, "summary");
+  if (formData.has("rawDiscordText")) patch.rawDiscordText = formOptionalText(formData, "rawDiscordText");
   if (formData.has("status")) patch.status = formText(formData, "status") as IssueStatus;
   if (formData.has("priority")) patch.priority = formText(formData, "priority") as IssuePriority;
   if (formData.has("ownerId")) patch.ownerId = formOptionalText(formData, "ownerId");
@@ -101,6 +120,13 @@ export async function updateIssueAction(formData: FormData) {
   if (formData.has("discordChannelName")) patch.discordChannelName = formOptionalText(formData, "discordChannelName");
   if (formData.has("discordAuthorName")) patch.discordAuthorName = formOptionalText(formData, "discordAuthorName");
   if (formData.has("customerName")) patch.customerName = formOptionalText(formData, "customerName");
+  if (formData.has("customerUserId")) patch.customerUserId = formOptionalText(formData, "customerUserId");
+  if (formData.has("deviceId")) patch.deviceId = formOptionalText(formData, "deviceId");
+  if (formData.has("timezone")) patch.timezone = formOptionalText(formData, "timezone");
+  if (formData.has("appVersion")) patch.appVersion = formOptionalText(formData, "appVersion");
+  if (formData.has("firmwareVersion")) patch.firmwareVersion = formOptionalText(formData, "firmwareVersion");
+  if (formData.has("logWindowStart")) patch.logWindowStart = formOptionalDate(formData, "logWindowStart");
+  if (formData.has("logWindowEnd")) patch.logWindowEnd = formOptionalDate(formData, "logWindowEnd");
   if (formData.has("customerWaitingPresent")) patch.customerWaiting = formBoolean(formData, "customerWaiting");
 
   await updateIssueWorkflow(getRepository(), issueId, patch, user.id);
@@ -108,6 +134,20 @@ export async function updateIssueAction(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/issues");
   revalidatePath(`/issues/${issueId}`);
+  if (returnTo) redirect(returnTo);
+}
+
+export async function deleteIssueAction(formData: FormData) {
+  await requireUser();
+  const issueId = requiredText(formData.get("issueId"), "issueId");
+  const confirmation = requiredText(formData.get("confirmDelete"), "confirmDelete");
+
+  await deleteIssueWorkflow(getRepository(), issueId, confirmation);
+
+  revalidatePath("/");
+  revalidatePath("/issues");
+  revalidatePath(`/issues/${issueId}`);
+  redirect("/issues?deleted=true");
 }
 
 export async function createNoteAction(formData: FormData) {
@@ -201,6 +241,41 @@ export async function createMemberAction(formData: FormData) {
   revalidatePath("/settings");
 }
 
+export async function importNotionNewKbAction() {
+  const user = await requireAdmin();
+  await importFirstKbSourceToDatabase(user.id);
+
+  revalidatePath("/settings");
+}
+
+export async function importStrictAiEvalCasesAction() {
+  const user = await requireUser();
+  await importStrictAiEvalCases(user.id);
+
+  revalidatePath("/evals");
+}
+
+export async function updateAiEvalCaseAction(formData: FormData) {
+  const user = await requireUser();
+  const caseId = requiredText(formData.get("caseId"), "caseId");
+
+  await updateAiEvalCaseReview(
+    caseId,
+    {
+      triageDump: formOptionalText(formData, "triageDump"),
+      rootCause: formOptionalText(formData, "rootCause"),
+      resolution: formOptionalText(formData, "resolution"),
+      kbConsensusStatus: formText(formData, "kbConsensusStatus"),
+      kbConsensusNotes: formOptionalText(formData, "kbConsensusNotes"),
+      disposition: formText(formData, "disposition"),
+      sourceOfTruth: formBoolean(formData, "sourceOfTruth"),
+    },
+    user.id,
+  );
+
+  revalidatePath("/evals");
+}
+
 export async function createCustomerProfileAction(formData: FormData) {
   await requireUser();
   const profile = await upsertCustomerProfileWorkflow(getRepository(), {
@@ -245,4 +320,41 @@ export async function requestIssueAiSuggestionAction(formData: FormData) {
 
   revalidatePath("/issues");
   revalidatePath(`/issues/${issueId}`);
+}
+
+export async function issueTriageAction(formData: FormData) {
+  const user = await requireUser();
+  const issueId = requiredText(formData.get("issueId"), "issueId");
+  const intent = requiredText(formData.get("intent"), "intent");
+  const repo = getRepository();
+
+  if (intent === "classify") {
+    await applyIssueTriageWorkflow(repo, issueId, user.id);
+  } else if (intent === "kb") {
+    await setIssueTriageLaneWorkflow(repo, issueId, "kb_answerable", user.id);
+    await requestIssueAiSuggestionWorkflow(repo, issueId, user.id);
+  } else if (intent === "needs_clarification") {
+    await setIssueTriageLaneWorkflow(repo, issueId, "needs_clarification", user.id);
+  } else if (intent === "app_only") {
+    await setIssueTriageLaneWorkflow(repo, issueId, "app_only", user.id);
+  } else if (intent === "human_review") {
+    await setIssueTriageLaneWorkflow(repo, issueId, "human_review", user.id);
+  } else if (intent === "set_lane") {
+    const lane = requiredText(formData.get("triageLane"), "triageLane") as IssueTriageLane;
+    await setIssueTriageLaneWorkflow(repo, issueId, lane, user.id);
+  } else if (intent === "request_evidence") {
+    const kind = requiredText(formData.get("evidenceKind"), "evidenceKind") as IssueEvidenceKind;
+    await requestIssueEvidenceWorkflow(repo, issueId, kind, user.id);
+  } else {
+    throw new Error(`Unsupported triage intent: ${intent}`);
+  }
+
+  revalidatePath("/issues");
+  revalidatePath(`/issues/${issueId}`);
+}
+
+function safeReturnTo(value: string | null): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  if (value.includes("\\") || value.includes("\n") || value.includes("\r")) return null;
+  return value;
 }

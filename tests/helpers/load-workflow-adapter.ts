@@ -14,6 +14,7 @@ const REQUIRED_METHODS: Array<keyof WorkflowAdapter> = [
   "reset",
   "createIssue",
   "updateIssue",
+  "deleteIssue",
   "listIssues",
   "createNote",
   "promoteNoteToTask",

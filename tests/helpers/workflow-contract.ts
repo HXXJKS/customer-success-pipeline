@@ -21,6 +21,34 @@ export type IssueAiSuggestionStatus =
   | "ready"
   | "failed";
 
+export type IssueTriageLane =
+  | "unclassified"
+  | "kb_answerable"
+  | "needs_clarification"
+  | "evidence_lookup"
+  | "infra_candidate"
+  | "heavy_infra"
+  | "app_only"
+  | "human_review";
+
+export type IssueEvidenceStatus =
+  | "not_requested"
+  | "needs_identifiers"
+  | "queued"
+  | "processing"
+  | "ready"
+  | "failed"
+  | "not_needed";
+
+export type IssueEvidenceKind =
+  | "user_device"
+  | "firestore"
+  | "reminder_alarm"
+  | "gcs"
+  | "cloud_run"
+  | "ssh"
+  | "ssh_device_history";
+
 export interface IssueCreateInput {
   discordUrl: string;
   discordText?: string;
@@ -52,27 +80,61 @@ export interface IssueRecord extends IssueCreateInput {
   aiSuggestionReadyAt?: string | null;
   aiSuggestionText?: string | null;
   aiSuggestionError?: string | null;
+  triageLane: IssueTriageLane;
+  triageConfidence?: number | null;
+  triageReason?: string | null;
+  triageRequestedAt?: string | null;
+  triageReviewedAt?: string | null;
+  triageReviewedById?: string | null;
+  customerUserId?: string | null;
+  deviceId?: string | null;
+  logWindowStart?: string | null;
+  logWindowEnd?: string | null;
+  timezone?: string | null;
+  appVersion?: string | null;
+  firmwareVersion?: string | null;
+  evidenceStatus: IssueEvidenceStatus;
+  evidenceKind?: IssueEvidenceKind | null;
+  evidenceSummary?: string | null;
+  evidenceSources?: unknown;
+  evidenceRequestedAt?: string | null;
+  evidenceProcessingAt?: string | null;
+  evidenceReadyAt?: string | null;
+  evidenceError?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface IssueUpdateInput {
+  title?: string;
+  summary?: string;
+  discordText?: string | null;
   status?: IssueStatus;
   priority?: Priority;
   ownerId?: string | null;
   productArea?: string;
   nextAction?: string;
   customerWaiting?: boolean;
+  customerUserId?: string | null;
+  deviceId?: string | null;
+  logWindowStart?: string | null;
+  logWindowEnd?: string | null;
+  timezone?: string | null;
+  appVersion?: string | null;
+  firmwareVersion?: string | null;
 }
 
 export interface IssueListQuery {
   search?: string;
-  status?: IssueStatus | IssueStatus[];
-  priority?: Priority | Priority[];
+  status?: IssueStatus | IssueStatus[] | "all";
+  priority?: Priority | Priority[] | "all";
   ownerId?: string | null;
   productArea?: string;
   customerWaiting?: boolean;
   aiSuggestionStatus?: IssueAiSuggestionStatus;
+  triageLane?: IssueTriageLane;
+  evidenceStatus?: IssueEvidenceStatus;
+  sortBy?: "default" | "status";
 }
 
 export interface NoteCreateInput {
@@ -171,6 +233,7 @@ export interface WorkflowAdapter {
   reset(): Promise<void> | void;
   createIssue(input: IssueCreateInput): Promise<IssueRecord>;
   updateIssue(id: string, input: IssueUpdateInput): Promise<IssueRecord>;
+  deleteIssue(id: string, confirmation?: string): Promise<void>;
   getIssue?(id: string): Promise<IssueRecord | null>;
   listIssues(query?: IssueListQuery): Promise<IssueRecord[]>;
   createNote(input: NoteCreateInput): Promise<NoteRecord>;
@@ -212,4 +275,26 @@ export interface WorkflowAdapter {
     suggestionText: string,
   ): Promise<IssueRecord>;
   processNextIssueAiSuggestion?(): Promise<IssueRecord | null>;
+  classifyIssueTriage?(issueId: string): Promise<{
+    issue: IssueRecord;
+    lane: IssueTriageLane;
+    requestedAiSuggestion: boolean;
+  }>;
+  setIssueTriageLane?(
+    issueId: string,
+    lane: IssueTriageLane,
+  ): Promise<IssueRecord>;
+  requestIssueEvidence?(
+    issueId: string,
+    kind: IssueEvidenceKind,
+  ): Promise<IssueRecord>;
+  claimNextIssueEvidence?(): Promise<{
+    issue: IssueRecord;
+    evidenceKind: IssueEvidenceKind;
+  } | null>;
+  completeIssueEvidence?(
+    issueId: string,
+    evidenceSummary: string,
+    evidenceSources?: unknown,
+  ): Promise<IssueRecord>;
 }

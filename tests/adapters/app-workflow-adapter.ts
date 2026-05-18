@@ -2,6 +2,7 @@ import {
   claimNextIssueAiSuggestionWorkflow,
   completeIssueAiSuggestionWorkflow,
   createCustomerHistoryEntryWorkflow,
+  deleteIssueWorkflow,
   createIssueWorkflow,
   createNoteWorkflow,
   filterAndSortIssues,
@@ -11,6 +12,13 @@ import {
   updateIssueWorkflow,
   updateTaskWorkflow,
 } from "@/lib/services";
+import {
+  applyIssueTriageWorkflow,
+  claimNextIssueEvidenceWorkflow,
+  completeIssueEvidenceWorkflow,
+  requestIssueEvidenceWorkflow,
+  setIssueTriageLaneWorkflow,
+} from "@/lib/triage";
 import type {
   ActivityEventRecord,
   CustomerHistoryEntryRecord as AppCustomerHistoryEntryRecord,
@@ -19,6 +27,7 @@ import type {
   IssueFilters,
   IssueRecord as AppIssueRecord,
   IssueAiSuggestionStatus,
+  IssueEvidenceKind as AppIssueEvidenceKind,
   NoteRecord as AppNoteRecord,
   TagRecord,
   TaskRecord as AppTaskRecord,
@@ -42,6 +51,8 @@ import type {
   IssueCreateInput,
   IssueListQuery,
   IssueRecord,
+  IssueEvidenceKind,
+  IssueTriageLane,
   IssueUpdateInput,
   CustomerHistoryEntryCreateInput,
   CustomerHistoryEntryRecord,
@@ -138,6 +149,27 @@ class MemoryTrackerRepository implements TrackerRepository {
       aiSuggestionReadyAt: null,
       aiSuggestionText: null,
       aiSuggestionError: null,
+      triageLane: "unclassified",
+      triageConfidence: null,
+      triageReason: null,
+      triageRequestedAt: null,
+      triageReviewedAt: null,
+      triageReviewedById: null,
+      customerUserId: null,
+      deviceId: null,
+      logWindowStart: null,
+      logWindowEnd: null,
+      timezone: null,
+      appVersion: null,
+      firmwareVersion: null,
+      evidenceStatus: "not_requested",
+      evidenceKind: null,
+      evidenceSummary: null,
+      evidenceSources: [],
+      evidenceRequestedAt: null,
+      evidenceProcessingAt: null,
+      evidenceReadyAt: null,
+      evidenceError: null,
       createdById: data.createdById,
       createdAt: now,
       updatedAt: now,
@@ -160,6 +192,33 @@ class MemoryTrackerRepository implements TrackerRepository {
 
     this.issues.set(id, updated);
     return updated;
+  }
+
+  async deleteIssue(id: string): Promise<void> {
+    this.requireIssue(id);
+    this.issues.delete(id);
+
+    for (const [noteId, note] of this.notes) {
+      if (note.issueId === id) {
+        this.notes.set(noteId, { ...note, issueId: null, updatedAt: this.nextDate() });
+      }
+    }
+
+    for (const [taskId, task] of this.tasks) {
+      if (task.issueId === id) {
+        this.tasks.set(taskId, { ...task, issueId: null, updatedAt: this.nextDate() });
+      }
+    }
+
+    for (const [entryId, entry] of this.customerHistoryEntries) {
+      if (entry.linkedIssueId === id) {
+        this.customerHistoryEntries.set(entryId, { ...entry, linkedIssueId: null, updatedAt: this.nextDate() });
+      }
+    }
+
+    for (const [eventId, event] of this.activityEvents) {
+      if (event.issueId === id) this.activityEvents.delete(eventId);
+    }
   }
 
   async getIssue(id: string): Promise<AppIssueRecord | null> {
@@ -543,8 +602,21 @@ const workflowAdapter: WorkflowAdapter = {
     return toIssueContract(issue);
   },
   async updateIssue(id: string, input: IssueUpdateInput): Promise<IssueRecord> {
-    const issue = await updateIssueWorkflow(repo, id, input, DEFAULT_ACTOR_ID);
+    const issue = await updateIssueWorkflow(
+      repo,
+      id,
+      {
+        ...input,
+        rawDiscordText: input.discordText,
+        logWindowStart: input.logWindowStart ? new Date(input.logWindowStart) : undefined,
+        logWindowEnd: input.logWindowEnd ? new Date(input.logWindowEnd) : undefined,
+      },
+      DEFAULT_ACTOR_ID,
+    );
     return toIssueContract(issue);
+  },
+  async deleteIssue(id: string, confirmation = "DELETE"): Promise<void> {
+    await deleteIssueWorkflow(repo, id, confirmation);
   },
   async getIssue(id: string): Promise<IssueRecord | null> {
     const issue = await repo.getIssue(id);
@@ -577,6 +649,53 @@ const workflowAdapter: WorkflowAdapter = {
   async processNextIssueAiSuggestion(): Promise<IssueRecord | null> {
     const claim = await claimNextIssueAiSuggestionWorkflow(repo);
     return claim ? toIssueContract(claim.issue) : null;
+  },
+  async classifyIssueTriage(issueId: string) {
+    const result = await applyIssueTriageWorkflow(repo, issueId, DEFAULT_ACTOR_ID);
+    return {
+      issue: toIssueContract(result.issue),
+      lane: result.classification.lane,
+      requestedAiSuggestion: result.requestedAiSuggestion,
+    };
+  },
+  async setIssueTriageLane(
+    issueId: string,
+    lane: IssueTriageLane,
+  ): Promise<IssueRecord> {
+    const issue = await setIssueTriageLaneWorkflow(repo, issueId, lane, DEFAULT_ACTOR_ID);
+    return toIssueContract(issue);
+  },
+  async requestIssueEvidence(
+    issueId: string,
+    kind: IssueEvidenceKind,
+  ): Promise<IssueRecord> {
+    const issue = await requestIssueEvidenceWorkflow(
+      repo,
+      issueId,
+      kind as AppIssueEvidenceKind,
+      DEFAULT_ACTOR_ID,
+    );
+    return toIssueContract(issue);
+  },
+  async claimNextIssueEvidence() {
+    const claim = await claimNextIssueEvidenceWorkflow(repo);
+    return claim
+      ? {
+          issue: toIssueContract(claim.issue),
+          evidenceKind: claim.evidenceKind,
+        }
+      : null;
+  },
+  async completeIssueEvidence(
+    issueId: string,
+    evidenceSummary: string,
+    evidenceSources?: unknown,
+  ): Promise<IssueRecord> {
+    const issue = await completeIssueEvidenceWorkflow(repo, issueId, {
+      evidenceSummary,
+      evidenceSources,
+    });
+    return toIssueContract(issue);
   },
   async createNote(input: NoteCreateInput): Promise<NoteRecord> {
     const note = await createNoteWorkflow(
@@ -673,6 +792,9 @@ function toIssueFilters(query: IssueListQuery): IssueFilters {
     ownerId: query.ownerId === null ? "unowned" : query.ownerId,
     productArea: query.productArea,
     aiSuggestionStatus: query.aiSuggestionStatus,
+    triageLane: query.triageLane,
+    evidenceStatus: query.evidenceStatus,
+    sortBy: query.sortBy,
     customerWaiting:
       query.customerWaiting === undefined
         ? undefined
@@ -705,6 +827,27 @@ function toIssueContract(issue: AppIssueRecord): IssueRecord {
     aiSuggestionReadyAt: issue.aiSuggestionReadyAt?.toISOString(),
     aiSuggestionText: issue.aiSuggestionText,
     aiSuggestionError: issue.aiSuggestionError,
+    triageLane: issue.triageLane,
+    triageConfidence: issue.triageConfidence,
+    triageReason: issue.triageReason,
+    triageRequestedAt: issue.triageRequestedAt?.toISOString(),
+    triageReviewedAt: issue.triageReviewedAt?.toISOString(),
+    triageReviewedById: issue.triageReviewedById,
+    customerUserId: issue.customerUserId,
+    deviceId: issue.deviceId,
+    logWindowStart: issue.logWindowStart?.toISOString(),
+    logWindowEnd: issue.logWindowEnd?.toISOString(),
+    timezone: issue.timezone,
+    appVersion: issue.appVersion,
+    firmwareVersion: issue.firmwareVersion,
+    evidenceStatus: issue.evidenceStatus,
+    evidenceKind: issue.evidenceKind,
+    evidenceSummary: issue.evidenceSummary,
+    evidenceSources: issue.evidenceSources,
+    evidenceRequestedAt: issue.evidenceRequestedAt?.toISOString(),
+    evidenceProcessingAt: issue.evidenceProcessingAt?.toISOString(),
+    evidenceReadyAt: issue.evidenceReadyAt?.toISOString(),
+    evidenceError: issue.evidenceError,
     customerWaiting: issue.customerWaiting,
     createdBy: issue.createdById,
     createdAt: issue.createdAt.toISOString(),

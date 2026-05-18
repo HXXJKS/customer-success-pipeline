@@ -1,9 +1,12 @@
 import type { CustomerProfile, Prisma, Tag, User } from "@prisma/client";
 import {
   customerHistoryTypes,
+  issueEvidenceKinds,
+  issueEvidenceStatuses,
   issueAiSuggestionStatuses,
   issuePriorities,
   issueStatuses,
+  issueTriageLanes,
   taskBuckets,
   taskStatuses,
   type ActivityEventRecord,
@@ -12,10 +15,13 @@ import {
   type CustomerProfileRecord,
   type DashboardStats,
   type IssueFilters,
+  type IssueEvidenceKind,
+  type IssueEvidenceStatus,
   type IssuePriority,
   type IssueRecord,
   type IssueAiSuggestionStatus,
   type IssueStatus,
+  type IssueTriageLane,
   type NoteRecord,
   type TagRecord,
   type TaskBucket,
@@ -147,12 +153,22 @@ export const prismaRepository: TrackerRepository = {
   },
 
   async updateIssue(id: string, data: UpdateIssueInput) {
+    const { evidenceSources, ...issueData } = data;
+    const prismaData: Prisma.IssueUpdateInput = { ...issueData };
+    if (evidenceSources !== undefined) {
+      prismaData.evidenceSources = evidenceSources as Prisma.InputJsonValue;
+    }
+
     const issue = await prisma.issue.update({
       where: { id },
-      data,
+      data: prismaData,
       include: issueInclude,
     });
     return mapIssue(issue);
+  },
+
+  async deleteIssue(id: string) {
+    await prisma.issue.delete({ where: { id } });
   },
 
   async getIssue(id: string) {
@@ -462,6 +478,27 @@ function mapIssue(issue: PrismaIssue): IssueRecord {
     aiSuggestionReadyAt: issue.aiSuggestionReadyAt,
     aiSuggestionText: issue.aiSuggestionText,
     aiSuggestionError: issue.aiSuggestionError,
+    triageLane: coerceIssueTriageLane(issue.triageLane),
+    triageConfidence: issue.triageConfidence,
+    triageReason: issue.triageReason,
+    triageRequestedAt: issue.triageRequestedAt,
+    triageReviewedAt: issue.triageReviewedAt,
+    triageReviewedById: issue.triageReviewedById,
+    customerUserId: issue.customerUserId,
+    deviceId: issue.deviceId,
+    logWindowStart: issue.logWindowStart,
+    logWindowEnd: issue.logWindowEnd,
+    timezone: issue.timezone,
+    appVersion: issue.appVersion,
+    firmwareVersion: issue.firmwareVersion,
+    evidenceStatus: coerceIssueEvidenceStatus(issue.evidenceStatus),
+    evidenceKind: coerceIssueEvidenceKind(issue.evidenceKind),
+    evidenceSummary: issue.evidenceSummary,
+    evidenceSources: issue.evidenceSources,
+    evidenceRequestedAt: issue.evidenceRequestedAt,
+    evidenceProcessingAt: issue.evidenceProcessingAt,
+    evidenceReadyAt: issue.evidenceReadyAt,
+    evidenceError: issue.evidenceError,
     tags: issue.issueTags?.map((issueTag) => mapTag(issueTag.tag)) ?? [],
     notes: issue.notes?.map(mapNote) ?? [],
     tasks: issue.tasks?.map(mapTask) ?? [],
@@ -580,6 +617,21 @@ function coerceIssueAiSuggestionStatus(value: string): IssueAiSuggestionStatus {
   return issueAiSuggestionStatuses.includes(value as IssueAiSuggestionStatus)
     ? (value as IssueAiSuggestionStatus)
     : "not_requested";
+}
+
+function coerceIssueTriageLane(value: string): IssueTriageLane {
+  return issueTriageLanes.includes(value as IssueTriageLane) ? (value as IssueTriageLane) : "unclassified";
+}
+
+function coerceIssueEvidenceStatus(value: string): IssueEvidenceStatus {
+  return issueEvidenceStatuses.includes(value as IssueEvidenceStatus)
+    ? (value as IssueEvidenceStatus)
+    : "not_requested";
+}
+
+function coerceIssueEvidenceKind(value: string | null): IssueEvidenceKind | null {
+  if (!value) return null;
+  return issueEvidenceKinds.includes(value as IssueEvidenceKind) ? (value as IssueEvidenceKind) : null;
 }
 
 function coerceIssuePriority(value: string): IssuePriority {

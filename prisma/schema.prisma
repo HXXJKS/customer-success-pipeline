@@ -22,34 +22,58 @@ model User {
   ownedTasks            Task[]                @relation("TaskOwner")
   events                ActivityEvent[]
   serviceHistoryEntries ServiceHistoryEntry[] @relation("ServiceHistoryCreator")
+  kbSources             KbSource[]            @relation("KbSourceCreator")
+  importedAiEvalCases   AiEvalCase[]          @relation("AiEvalCaseImporter")
+  reviewedAiEvalCases   AiEvalCase[]          @relation("AiEvalCaseReviewer")
 }
 
 model Issue {
-  id                 String   @id @default(cuid())
-  title              String
-  summary            String
-  discordUrl         String
-  rawDiscordText     String?
-  discordChannelName String?
-  discordAuthorName  String?
-  customerName       String?
-  reportedAt         DateTime @default(now())
-  status             String   @default("new")
-  priority           String   @default("medium")
-  ownerId            String?
-  productArea        String?
-  nextAction         String?
-  customerWaiting    Boolean  @default(false)
-  aiSuggestionStatus String   @default("not_requested")
-  aiSuggestionRequestCount Int   @default(0)
-  aiSuggestionRequestedAt DateTime?
+  id                       String    @id @default(cuid())
+  title                    String
+  summary                  String
+  discordUrl               String
+  rawDiscordText           String?
+  discordChannelName       String?
+  discordAuthorName        String?
+  customerName             String?
+  reportedAt               DateTime  @default(now())
+  status                   String    @default("new")
+  priority                 String    @default("medium")
+  ownerId                  String?
+  productArea              String?
+  nextAction               String?
+  customerWaiting          Boolean   @default(false)
+  aiSuggestionStatus       String    @default("not_requested")
+  aiSuggestionRequestCount Int       @default(0)
+  aiSuggestionRequestedAt  DateTime?
   aiSuggestionProcessingAt DateTime?
-  aiSuggestionReadyAt DateTime?
-  aiSuggestionText    String?
-  aiSuggestionError   String?
-  createdById        String
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  aiSuggestionReadyAt      DateTime?
+  aiSuggestionText         String?
+  aiSuggestionError        String?
+  triageLane               String    @default("unclassified")
+  triageConfidence         Float?
+  triageReason             String?
+  triageRequestedAt        DateTime?
+  triageReviewedAt         DateTime?
+  triageReviewedById       String?
+  customerUserId           String?
+  deviceId                 String?
+  logWindowStart           DateTime?
+  logWindowEnd             DateTime?
+  timezone                 String?
+  appVersion               String?
+  firmwareVersion          String?
+  evidenceStatus           String    @default("not_requested")
+  evidenceKind             String?
+  evidenceSummary          String?
+  evidenceSources          Json      @default("[]")
+  evidenceRequestedAt      DateTime?
+  evidenceProcessingAt     DateTime?
+  evidenceReadyAt          DateTime?
+  evidenceError            String?
+  createdById              String
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 
   owner                 User?                 @relation("IssueOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   createdBy             User                  @relation("IssueCreator", fields: [createdById], references: [id], onDelete: Restrict)
@@ -63,6 +87,9 @@ model Issue {
   @@index([priority])
   @@index([ownerId])
   @@index([customerWaiting])
+  @@index([triageLane])
+  @@index([evidenceStatus])
+  @@index([evidenceKind])
   @@index([updatedAt])
 }
 
@@ -105,6 +132,102 @@ model ServiceHistoryEntry {
   @@index([type])
   @@index([linkedIssueId])
   @@index([createdById])
+}
+
+model KbSource {
+  id          String   @id
+  name        String
+  sourceUrl   String?
+  description String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy User?        @relation("KbSourceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  documents KbDocument[]
+
+  @@index([createdById])
+}
+
+model KbDocument {
+  id               String    @id
+  sourceId         String
+  externalId       String?   @unique
+  title            String
+  url              String?
+  rawText          String
+  status           String    @default("active")
+  productAreas     String[]  @default([])
+  isNew            Boolean   @default(false)
+  contentHash      String
+  importedFrom     String    @default("manual")
+  sourceReviewedAt DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  source KbSource  @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  chunks KbChunk[]
+
+  @@index([sourceId])
+  @@index([status])
+  @@index([isNew])
+}
+
+model KbChunk {
+  id             String                      @id
+  documentId     String
+  chunkIndex     Int
+  content        String
+  metadata       Json                        @default("{}")
+  embeddingModel String
+  embedding      Unsupported("vector(1536)")
+  contentHash    String
+  createdAt      DateTime                    @default(now())
+
+  document KbDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+}
+
+model AiEvalCase {
+  id                   String    @id
+  sourceNotionTicketId String
+  sourceNotionUrl      String
+  scope                String
+  category             String
+  title                String
+  summary              String
+  rawCustomerText      String
+  platformLabels       String[]  @default([])
+  priority             String
+  fixtureStatus        String
+  sourceLinks          Json      @default("{}")
+  expected             Json      @default("{}")
+  triageDump           String?
+  rootCause            String?
+  resolution           String?
+  kbConsensusStatus    String    @default("unchecked")
+  kbConsensusNotes     String?
+  disposition          String    @default("active")
+  sourceOfTruth        Boolean   @default(false)
+  importedById         String?
+  reviewedById         String?
+  importedAt           DateTime  @default(now())
+  reviewedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  importedBy User? @relation("AiEvalCaseImporter", fields: [importedById], references: [id], onDelete: SetNull)
+  reviewedBy User? @relation("AiEvalCaseReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([sourceNotionTicketId])
+  @@index([scope])
+  @@index([category])
+  @@index([fixtureStatus])
+  @@index([kbConsensusStatus])
+  @@index([disposition])
+  @@index([sourceOfTruth])
 }
 
 model Note {

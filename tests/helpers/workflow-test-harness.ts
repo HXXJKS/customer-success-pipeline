@@ -45,6 +45,7 @@ export function expectIssueCore(
   }
   if (expected.title !== undefined) expect(issue.title).toBe(expected.title);
   if (expected.summary !== undefined) expect(issue.summary).toBe(expected.summary);
+  if (expected.discordText !== undefined) expect(issue.discordText).toBe(expected.discordText);
   if (expected.status !== undefined) expect(issue.status).toBe(expected.status);
   if (expected.priority !== undefined) {
     expect(issue.priority).toBe(expected.priority);

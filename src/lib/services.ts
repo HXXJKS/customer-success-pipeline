@@ -1,4 +1,5 @@
 import {
+  issueStatuses,
   priorityRank,
   type CustomerHistoryEntryRecord,
   type CustomerProfileRecord,
@@ -26,7 +27,8 @@ import {
   type UpdateTaskInput,
   ValidationError,
 } from "@/lib/validation";
-import { buildKbFoundationForIssue, type KbFoundation } from "@/lib/kb-source";
+import type { KbFoundation } from "@/lib/kb-source";
+import { retrieveKbFoundationForIssue } from "@/lib/kb-retrieval";
 
 export type IssueAiSuggestionClaim = {
   issue: IssueRecord;
@@ -76,6 +78,23 @@ export async function updateIssueWorkflow(
   }
 
   return issue;
+}
+
+export async function deleteIssueWorkflow(
+  repo: TrackerRepository,
+  issueId: string,
+  confirmation: string,
+): Promise<void> {
+  const issue = await repo.getIssue(issueId);
+  if (!issue) {
+    throw new ValidationError("Issue not found.", "issueId");
+  }
+
+  if (confirmation !== "DELETE") {
+    throw new ValidationError("Type DELETE to confirm issue deletion.", "confirmDelete");
+  }
+
+  await repo.deleteIssue(issueId);
 }
 
 export async function createNoteWorkflow(
@@ -295,7 +314,7 @@ export async function claimNextIssueAiSuggestionWorkflow(
 
   return {
     issue: processingIssue,
-    kbFoundation: buildKbFoundationForIssue(processingIssue),
+    kbFoundation: await retrieveKbFoundationForIssue(processingIssue),
   };
 }
 
@@ -320,7 +339,7 @@ export async function completeIssueAiSuggestionWorkflow(
 export function filterAndSortIssues(issues: IssueRecord[], filters: IssueFilters = {}): IssueRecord[] {
   return issues
     .filter((issue) => issueMatchesFilters(issue, filters))
-    .sort(sortIssuesForInbox);
+    .sort((a, b) => sortIssuesForInbox(a, b, filters));
 }
 
 export function issueMatchesFilters(issue: IssueRecord, filters: IssueFilters): boolean {
@@ -329,6 +348,13 @@ export function issueMatchesFilters(issue: IssueRecord, filters: IssueFilters): 
     filters.aiSuggestionStatus &&
     filters.aiSuggestionStatus !== "all" &&
     issue.aiSuggestionStatus !== filters.aiSuggestionStatus
+  )
+    return false;
+  if (filters.triageLane && filters.triageLane !== "all" && issue.triageLane !== filters.triageLane) return false;
+  if (
+    filters.evidenceStatus &&
+    filters.evidenceStatus !== "all" &&
+    issue.evidenceStatus !== filters.evidenceStatus
   )
     return false;
   if (filters.priority && filters.priority !== "all" && issue.priority !== filters.priority) return false;
@@ -344,9 +370,15 @@ export function issueMatchesFilters(issue: IssueRecord, filters: IssueFilters): 
     const haystack = [
       issue.title,
       issue.summary,
+      issue.rawDiscordText ?? "",
       issue.customerName ?? "",
       issue.discordAuthorName ?? "",
       issue.discordChannelName ?? "",
+      issue.nextAction ?? "",
+      issue.triageReason ?? "",
+      issue.evidenceSummary ?? "",
+      issue.deviceId ?? "",
+      issue.customerUserId ?? "",
     ]
       .join(" ")
       .toLowerCase();
@@ -357,7 +389,12 @@ export function issueMatchesFilters(issue: IssueRecord, filters: IssueFilters): 
   return true;
 }
 
-export function sortIssuesForInbox(a: IssueRecord, b: IssueRecord): number {
+export function sortIssuesForInbox(a: IssueRecord, b: IssueRecord, filters: IssueFilters = {}): number {
+  if (filters.sortBy === "status") {
+    const statusDiff = issueStatuses.indexOf(a.status) - issueStatuses.indexOf(b.status);
+    if (statusDiff !== 0) return statusDiff;
+  }
+
   const priorityDiff = priorityRank[b.priority] - priorityRank[a.priority];
   if (priorityDiff !== 0) return priorityDiff;
 
@@ -373,9 +410,29 @@ function describeIssueChanges(existing: IssueRecord, patch: UpdateIssueInput): s
   if (patch.status && patch.status !== existing.status) changes.push(`status changed to ${patch.status}`);
   if (patch.priority && patch.priority !== existing.priority) changes.push(`priority changed to ${patch.priority}`);
   if (patch.ownerId !== undefined && patch.ownerId !== existing.ownerId) changes.push("owner changed");
+  if (patch.rawDiscordText !== undefined && patch.rawDiscordText !== existing.rawDiscordText) {
+    changes.push("triage dump updated");
+  }
   if (patch.customerWaiting !== undefined && patch.customerWaiting !== existing.customerWaiting) {
     changes.push(patch.customerWaiting ? "customer marked waiting" : "customer waiting cleared");
   }
   if (patch.nextAction !== undefined && patch.nextAction !== existing.nextAction) changes.push("next action updated");
+  if (patch.triageLane !== undefined && patch.triageLane !== existing.triageLane) {
+    changes.push(`triage lane changed to ${patch.triageLane}`);
+  }
+  if (patch.evidenceStatus !== undefined && patch.evidenceStatus !== existing.evidenceStatus) {
+    changes.push(`evidence status changed to ${patch.evidenceStatus}`);
+  }
+  if (patch.evidenceKind !== undefined && patch.evidenceKind !== existing.evidenceKind) {
+    changes.push(`evidence kind changed to ${patch.evidenceKind ?? "none"}`);
+  }
+  if (patch.customerUserId !== undefined && patch.customerUserId !== existing.customerUserId) changes.push("customer user id updated");
+  if (patch.deviceId !== undefined && patch.deviceId !== existing.deviceId) changes.push("device id updated");
+  if (patch.logWindowStart !== undefined && patch.logWindowStart?.getTime() !== existing.logWindowStart?.getTime()) {
+    changes.push("log window start updated");
+  }
+  if (patch.logWindowEnd !== undefined && patch.logWindowEnd?.getTime() !== existing.logWindowEnd?.getTime()) {
+    changes.push("log window end updated");
+  }
   return changes;
 }
